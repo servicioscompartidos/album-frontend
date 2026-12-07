@@ -1,0 +1,30 @@
+# Dependencias y build
+node_modules
+dist
+dist-ssr
+*.local
+*.tsbuildinfo
+
+# Variables de entorno (solo se versionan los ejemplos)
+.env
+.env.*
+!.env.example
+!.env.deploy.example
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Logs y editores
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea
+
+# Caché del plugin de TanStack Router
+.tanstack/

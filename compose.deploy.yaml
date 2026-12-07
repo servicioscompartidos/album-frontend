@@ -1,0 +1,27 @@
+# Despliegue del frontend (nginx + build de Vite). El mismo archivo sirve para pruebas y producción:
+# cada stack de Portainer (album-frontend-pruebas / album-frontend-prod) carga sus variables
+# (ver .env.deploy.example).
+#
+# Requisito: la red album-${APP_ENV}-net ya tiene que existir. La crea el stack del backend del
+# mismo ambiente, así que ese stack se levanta primero.
+
+services:
+  frontend:
+    build:
+      context: .
+    image: album-frontend:${APP_ENV:?Falta APP_ENV (pruebas o prod)}
+    pull_policy: build # fuerza el rebuild en cada redeploy (Compose >= 2.17)
+    platform: linux/amd64
+    restart: unless-stopped
+    ports:
+      - '${FRONTEND_HOST_PORT:?Falta FRONTEND_HOST_PORT (puerto publicado del frontend en el host)}:8080'
+    environment:
+      APP_ENV: ${APP_ENV:?Falta APP_ENV (pruebas o prod)}
+      BACKEND_UPSTREAM: ${BACKEND_UPSTREAM:-http://backend:3000}
+    networks: [app-net]
+    # El healthcheck es el HEALTHCHECK del Dockerfile (GET /version.json, sin depender del backend).
+
+networks:
+  app-net:
+    name: album-${APP_ENV:?Falta APP_ENV (pruebas o prod)}-net
+    external: true

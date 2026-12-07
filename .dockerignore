@@ -1,0 +1,28 @@
+# Dependencias y builds (se instalan y se generan dentro de la imagen)
+node_modules
+dist
+dist-ssr
+*.tsbuildinfo
+.tanstack
+
+# Git
+.git
+
+# Variables de entorno: nunca entran a la imagen. Los ejemplos sí (no tienen secretos), para
+# que cualquier commit cambie el contexto del build y la imagen nueva tenga un builtAt nuevo.
+.env
+.env.*
+!.env.example
+!.env.deploy.example
+
+# Reportes de pruebas
+test-results
+playwright-report
+blob-report
+playwright/.cache
+coverage
+
+# Logs y archivos de editores (ignorados por git)
+*.log
+.DS_Store
+.idea

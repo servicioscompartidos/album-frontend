@@ -1,0 +1,123 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+/*
+ * Tema shadcn/ui con la marca UNO.
+ * Este es el ÚNICO lugar con valores de color: los componentes usan solo
+ * las clases del tema (bg-primary, text-brand, etc.), nunca hex sueltos.
+ * Fuente de los valores: docs/project-context.md (tabla de variables de shadcn).
+ */
+:root {
+  /* Tokens UNO */
+  --uno-blanco: #ffffff;
+  --uno-noche: #101820;
+  --uno-amarillo: #ffd100;
+  --uno-azul-uno: #002e6d;
+  --uno-azul-medio: #005895;
+  --uno-azul-acento: #0087cc;
+  --uno-hielo: #e2eaf2;
+  --uno-texto-secundario: #4a5867;
+  --uno-gris-uno: #bdc5ca;
+  --uno-borde-control: #7a8793;
+  --uno-error: #b42318;
+  --uno-ok: #1d6b3e;
+  --uno-ok-suave: #e3f4ea;
+
+  /* Variables de shadcn */
+  --radius: 10px;
+  --background: var(--uno-blanco);
+  --foreground: var(--uno-noche);
+  --card: var(--uno-blanco);
+  --card-foreground: var(--uno-noche);
+  --popover: var(--uno-blanco);
+  --popover-foreground: var(--uno-noche);
+  --primary: var(--uno-amarillo);
+  --primary-foreground: var(--uno-azul-uno);
+  --secondary: var(--uno-azul-medio);
+  --secondary-foreground: var(--uno-blanco);
+  --muted: var(--uno-hielo);
+  --muted-foreground: var(--uno-texto-secundario);
+  --accent: var(--uno-hielo);
+  --accent-foreground: var(--uno-azul-uno);
+  --destructive: var(--uno-error);
+  --destructive-foreground: var(--uno-blanco);
+  --border: var(--uno-gris-uno);
+  --input: var(--uno-borde-control);
+  --ring: var(--uno-azul-acento);
+
+  /* Panel de admin: noche con acento azul-uno */
+  --sidebar: var(--uno-noche);
+  --sidebar-foreground: var(--uno-blanco);
+  --sidebar-primary: var(--uno-amarillo);
+  --sidebar-primary-foreground: var(--uno-azul-uno);
+  --sidebar-accent: var(--uno-azul-uno);
+  --sidebar-accent-foreground: var(--uno-blanco);
+  --sidebar-border: var(--uno-azul-uno);
+  --sidebar-ring: var(--uno-azul-acento);
+
+  /* Extras de la marca (header público, estados) */
+  --brand: var(--uno-azul-uno);
+  --brand-foreground: var(--uno-blanco);
+  --brand-accent: var(--uno-azul-acento);
+  --success: var(--uno-ok);
+  --success-muted: var(--uno-ok-suave);
+
+  /* Alto de la franja de ambiente (la define EnvBanner; 0 en prod) */
+  --env-banner-h: 0px;
+}
+
+@theme inline {
+  --font-sans: Univers, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-accent: var(--brand-accent);
+  --color-success: var(--success);
+  --color-success-muted: var(--success-muted);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply min-h-svh bg-background font-sans text-foreground antialiased;
+  }
+}
