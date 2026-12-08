@@ -62,7 +62,8 @@ jobs:
     timeout-minutes: 25
     env:
       PORTAINER_WEBHOOK_URL: ${{ secrets.PORTAINER_WEBHOOK_URL }}
-      # URL de /version.json del frontend publicado, p. ej. http://<host>:10076/version.json
+      # /version.json por la red interna album-prod-net (el runner está unido a ella):
+      # http://frontend:8080/version.json. Desde un contenedor, la IP del servidor no responde.
       HEALTH_URL: ${{ vars.HEALTH_URL }}
       PORTAINER_TLS_INSECURE: ${{ vars.PORTAINER_TLS_INSECURE }}
       HEALTH_TIMEOUT_SECONDS: '900'
