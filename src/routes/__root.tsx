@@ -1,12 +1,14 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { createRootRouteWithContext, HeadContent, Outlet } from '@tanstack/react-router';
 
-import { QueryDevtools } from '@/components/dev/query-devtools';
 import { EnvBannerFrame } from '@/components/layout/env-banner';
-import { NotFoundPage } from '@/components/not-found-page';
-import { RouteErrorFallback } from '@/components/route-error';
+import { Modal401 } from '@/components/modal-401/modal-401';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { QueryDevtools } from '@/features/tanstack-query/components/query-devtools';
+import { NotFoundPage } from '@/features/tanstack-router/components/not-found-page';
+import { RouteErrorFallback } from '@/features/tanstack-router/components/route-error';
+import { RouterDevtools } from '@/features/tanstack-router/components/router-devtools';
 
 export interface RouterContext {
   queryClient: QueryClient;
@@ -28,8 +30,10 @@ function RootComponent() {
           <Outlet />
         </EnvBannerFrame>
       </TooltipProvider>
+      <Modal401 />
       <Toaster position="top-center" richColors closeButton />
       <QueryDevtools />
+      <RouterDevtools />
     </>
   );
 }

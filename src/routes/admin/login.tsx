@@ -1,16 +1,18 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
-import { ComingSoon } from '@/components/coming-soon';
-import { LogoPlaceholder } from '@/components/layout/logo-placeholder';
+import { getCurrentAdminSession } from '@/features/tanstack-router/guards/require-admin.guard';
 import { pageTitle } from '@/lib/page-title';
+import { resolveLoginRedirect } from '@/lib/login-redirect';
+import { AdminLoginPage } from '@/pages/admin-login-page';
+import { loginSearchSchema } from '@/schemas/auth/auth.schema';
 
-// Fuera del layout de admin: es la puerta de entrada (se implementa en la fase de autenticación).
+// Fuera del layout del panel: es la puerta de entrada. Si ya hay sesión, salta el formulario.
 export const Route = createFileRoute('/admin/login')({
+  validateSearch: loginSearchSchema,
   head: () => pageTitle('Ingresar'),
-  component: () => (
-    <main className="flex min-h-[calc(100svh-var(--env-banner-h))] flex-col items-center justify-center gap-8 bg-brand px-6 py-10 text-brand-foreground">
-      <LogoPlaceholder />
-      <ComingSoon title="Ingresar" className="items-center text-center" />
-    </main>
-  ),
+  beforeLoad: async ({ context, search }) => {
+    const session = await getCurrentAdminSession(context.queryClient);
+    if (session) throw redirect({ href: resolveLoginRedirect(search.redirect), replace: true });
+  },
+  component: AdminLoginPage,
 });

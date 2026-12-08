@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { getStaticJson } from '@/api/client';
+import { getStaticJson } from '@/features/axios/lib/static-json.lib';
 
 /**
  * Configuración de ambiente en tiempo de ejecución, leída de `/config.json` al arrancar.

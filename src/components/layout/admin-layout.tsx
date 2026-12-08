@@ -1,11 +1,12 @@
 import { Link, useMatchRoute } from '@tanstack/react-router';
-import { CalendarDays, Gift, Users } from 'lucide-react';
+import { CalendarDays, CircleUserRound, Gift, LogOut, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { LogoPlaceholder } from '@/components/layout/logo-placeholder';
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
@@ -18,6 +19,8 @@ import {
   SidebarTrigger,
   useSidebar,
 } from '@/components/ui/sidebar';
+import { useLogoutMutation } from '@/mutation/auth/logout.mutation';
+import { useAuthStore } from '@/store/auth.store';
 
 const NAV_ITEMS = [
   { to: '/admin/eventos', label: 'Eventos', icon: CalendarDays },
@@ -56,6 +59,37 @@ function AdminNav() {
   );
 }
 
+/** Pie del sidebar (y del Sheet en móvil): el Admin con sesión y "Cerrar sesión". */
+function AdminSessionFooter() {
+  const admin = useAuthStore((state) => state.admin);
+  const logout = useLogoutMutation();
+
+  return (
+    <SidebarFooter className="gap-3 border-t border-sidebar-border px-4 py-4">
+      {admin && (
+        <p className="flex min-w-0 items-center gap-2 text-sm">
+          <CircleUserRound className="size-5 shrink-0" aria-hidden />
+          <span className="sr-only">Sesión iniciada como </span>
+          <span className="truncate font-bold">{admin.username}</span>
+        </p>
+      )}
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <SidebarMenuButton
+            size="lg"
+            className="text-base"
+            disabled={logout.isPending}
+            onClick={() => logout.mutate()}
+          >
+            <LogOut />
+            <span>{logout.isPending ? 'Cerrando sesión…' : 'Cerrar sesión'}</span>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      </SidebarMenu>
+    </SidebarFooter>
+  );
+}
+
 /**
  * Layout de admin (/admin/..., salvo /admin/login): Sidebar de shadcn en escritorio
  * y Sheet en móvil (el propio Sidebar cambia a Sheet por debajo de 768px).
@@ -77,6 +111,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
             </SidebarGroupContent>
           </SidebarGroup>
         </SidebarContent>
+        <AdminSessionFooter />
       </Sidebar>
       <SidebarInset>
         <header className="sticky top-(--env-banner-h) z-30 flex h-16 items-center gap-3 border-b-[5px] border-brand-accent bg-brand px-3 text-brand-foreground md:hidden">

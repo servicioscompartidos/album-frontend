@@ -26,16 +26,49 @@ export default defineConfig([
         'error',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
       ],
-      // Un solo cliente HTTP: fetch solo se usa en src/api/client.ts.
+      // Un solo cliente HTTP: la instancia de Axios de src/features/axios (fetch solo para /config.json).
       'no-restricted-globals': [
         'error',
-        { name: 'fetch', message: 'Usá el cliente de src/api/client.ts.' },
+        {
+          name: 'fetch',
+          message: 'Usá un service (src/services) con la instancia de src/features/axios.',
+        },
+      ],
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'axios',
+              message: 'Axios solo se usa en src/features/axios; el resto pasa por un service.',
+            },
+          ],
+        },
       ],
     },
   },
   {
-    files: ['src/api/client.ts'],
-    rules: { 'no-restricted-globals': 'off' },
+    files: ['src/features/axios/**/*.ts', 'src/test/**/*.{ts,tsx}'],
+    rules: { 'no-restricted-globals': 'off', 'no-restricted-imports': 'off' },
+  },
+  {
+    // routes → pages → queries/mutation → services → features/axios: la UI nunca llama a Axios.
+    files: ['src/routes/**/*.tsx', 'src/pages/**/*.tsx', 'src/components/**/*.tsx'],
+    ignores: ['**/*.test.tsx'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [{ name: 'axios', message: 'La UI no usa Axios: pasa por un service.' }],
+          patterns: [
+            {
+              group: ['@/features/axios/lib/*', '@/services/*'],
+              message: 'La UI usa queries/mutation; solo los services llaman a la API.',
+            },
+          ],
+        },
+      ],
+    },
   },
   {
     // Los componentes de shadcn y las rutas de TanStack Router exportan más que componentes.

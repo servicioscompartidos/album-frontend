@@ -1,10 +1,12 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import { RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { createQueryClient } from '@/api/query-client';
-import { App } from '@/app';
 import { loadRuntimeConfig } from '@/config/runtime-config';
-import { createAppRouter } from '@/router';
+import { RuntimeConfigContext } from '@/config/runtime-config-context';
+import { createQueryClient } from '@/features/tanstack-query/query-client';
+import { createAppRouter } from '@/features/tanstack-router/router';
 import './index.css';
 
 /** MSW solo en desarrollo y con VITE_USE_MOCKS=true; en el build esta rama se elimina. */
@@ -15,6 +17,7 @@ async function enableMocking(): Promise<void> {
   }
 }
 
+/** Único entry de la app: ambiente (/config.json) → QueryClientProvider → RouterProvider. */
 async function bootstrap(): Promise<void> {
   await enableMocking();
   const config = await loadRuntimeConfig();
@@ -26,7 +29,11 @@ async function bootstrap(): Promise<void> {
 
   createRoot(rootElement).render(
     <StrictMode>
-      <App config={config} queryClient={queryClient} router={router} />
+      <RuntimeConfigContext.Provider value={config}>
+        <QueryClientProvider client={queryClient}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>
+      </RuntimeConfigContext.Provider>
     </StrictMode>,
   );
 }
