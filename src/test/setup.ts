@@ -3,9 +3,11 @@ import { cleanup } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 
 import { resetAuthMock } from '@/mocks/handlers/auth.handlers';
+import { resetParticipantsMock } from '@/mocks/handlers/participants.handlers';
 import { server } from '@/mocks/node';
 import { useAuthStore } from '@/store/auth.store';
 import { useModalUnauthorizedStore } from '@/store/modal-unauthorized.store';
+import { useParticipantStore } from '@/store/participant.store';
 
 // jsdom no implementa scrollTo (lo llama la restauración del scroll del router).
 window.scrollTo = () => {};
@@ -32,8 +34,10 @@ afterEach(() => {
   cleanup();
   server.resetHandlers();
   resetAuthMock();
+  resetParticipantsMock();
   useAuthStore.setState({ admin: null });
   useModalUnauthorizedStore.setState({ isOpen: false });
+  useParticipantStore.setState({ token: null, participante: null });
   localStorage.clear();
   sessionStorage.clear();
 });

@@ -16,6 +16,7 @@ import { Route as EstadoRouteImport } from './routes/estado'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminPanelRouteImport } from './routes/admin/_panel'
 import { Route as AdminLoginRouteImport } from './routes/admin/login'
+import { Route as PublicESlugRouteRouteImport } from './routes/_public/e/$slug/route'
 import { Route as PublicFPhotoIdRouteImport } from './routes/_public/f/$photoId'
 import { Route as SorteoSorteoRifaIdRouteImport } from './routes/_sorteo/sorteo/$rifaId'
 import { Route as AdminPanelContactosRouteImport } from './routes/admin/_panel/contactos'
@@ -62,6 +63,11 @@ const AdminLoginRoute = AdminLoginRouteImport.update({
   path: '/admin/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PublicESlugRouteRoute = PublicESlugRouteRouteImport.update({
+  id: '/e/$slug',
+  path: '/e/$slug',
+  getParentRoute: () => PublicRoute,
+} as any)
 const PublicFPhotoIdRoute = PublicFPhotoIdRouteImport.update({
   id: '/f/$photoId',
   path: '/f/$photoId',
@@ -78,29 +84,29 @@ const AdminPanelContactosRoute = AdminPanelContactosRouteImport.update({
   getParentRoute: () => AdminPanelRoute,
 } as any)
 const PublicESlugIndexRoute = PublicESlugIndexRouteImport.update({
-  id: '/e/$slug/',
-  path: '/e/$slug/',
-  getParentRoute: () => PublicRoute,
+  id: '/',
+  path: '/',
+  getParentRoute: () => PublicESlugRouteRoute,
 } as any)
 const PublicESlugAlbumRoute = PublicESlugAlbumRouteImport.update({
-  id: '/e/$slug/album',
-  path: '/e/$slug/album',
-  getParentRoute: () => PublicRoute,
+  id: '/album',
+  path: '/album',
+  getParentRoute: () => PublicESlugRouteRoute,
 } as any)
 const PublicESlugBoletoRoute = PublicESlugBoletoRouteImport.update({
-  id: '/e/$slug/boleto',
-  path: '/e/$slug/boleto',
-  getParentRoute: () => PublicRoute,
+  id: '/boleto',
+  path: '/boleto',
+  getParentRoute: () => PublicESlugRouteRoute,
 } as any)
 const PublicESlugPresentacionRoute = PublicESlugPresentacionRouteImport.update({
-  id: '/e/$slug/presentacion',
-  path: '/e/$slug/presentacion',
-  getParentRoute: () => PublicRoute,
+  id: '/presentacion',
+  path: '/presentacion',
+  getParentRoute: () => PublicESlugRouteRoute,
 } as any)
 const PublicESlugSubirRoute = PublicESlugSubirRouteImport.update({
-  id: '/e/$slug/subir',
-  path: '/e/$slug/subir',
-  getParentRoute: () => PublicRoute,
+  id: '/subir',
+  path: '/subir',
+  getParentRoute: () => PublicESlugRouteRoute,
 } as any)
 const AdminPanelEventosIndexRoute = AdminPanelEventosIndexRouteImport.update({
   id: '/eventos/',
@@ -131,6 +137,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminPanelRouteWithChildren
   '/admin/login': typeof AdminLoginRoute
   '/admin/': typeof AdminIndexRoute
+  '/e/$slug': typeof PublicESlugRouteRouteWithChildren
   '/f/$photoId': typeof PublicFPhotoIdRoute
   '/sorteo/$rifaId': typeof SorteoSorteoRifaIdRoute
   '/admin/contactos': typeof AdminPanelContactosRoute
@@ -171,6 +178,7 @@ export interface FileRoutesById {
   '/admin/_panel': typeof AdminPanelRouteWithChildren
   '/admin/login': typeof AdminLoginRoute
   '/admin/': typeof AdminIndexRoute
+  '/_public/e/$slug': typeof PublicESlugRouteRouteWithChildren
   '/_public/f/$photoId': typeof PublicFPhotoIdRoute
   '/_sorteo/sorteo/$rifaId': typeof SorteoSorteoRifaIdRoute
   '/admin/_panel/contactos': typeof AdminPanelContactosRoute
@@ -192,6 +200,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/admin/login'
     | '/admin/'
+    | '/e/$slug'
     | '/f/$photoId'
     | '/sorteo/$rifaId'
     | '/admin/contactos'
@@ -231,6 +240,7 @@ export interface FileRouteTypes {
     | '/admin/_panel'
     | '/admin/login'
     | '/admin/'
+    | '/_public/e/$slug'
     | '/_public/f/$photoId'
     | '/_sorteo/sorteo/$rifaId'
     | '/admin/_panel/contactos'
@@ -306,6 +316,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_public/e/$slug': {
+      id: '/_public/e/$slug'
+      path: '/e/$slug'
+      fullPath: '/e/$slug'
+      preLoaderRoute: typeof PublicESlugRouteRouteImport
+      parentRoute: typeof PublicRoute
+    }
     '/_public/f/$photoId': {
       id: '/_public/f/$photoId'
       path: '/f/$photoId'
@@ -329,38 +346,38 @@ declare module '@tanstack/react-router' {
     }
     '/_public/e/$slug/': {
       id: '/_public/e/$slug/'
-      path: '/e/$slug'
+      path: '/'
       fullPath: '/e/$slug/'
       preLoaderRoute: typeof PublicESlugIndexRouteImport
-      parentRoute: typeof PublicRoute
+      parentRoute: typeof PublicESlugRouteRoute
     }
     '/_public/e/$slug/album': {
       id: '/_public/e/$slug/album'
-      path: '/e/$slug/album'
+      path: '/album'
       fullPath: '/e/$slug/album'
       preLoaderRoute: typeof PublicESlugAlbumRouteImport
-      parentRoute: typeof PublicRoute
+      parentRoute: typeof PublicESlugRouteRoute
     }
     '/_public/e/$slug/boleto': {
       id: '/_public/e/$slug/boleto'
-      path: '/e/$slug/boleto'
+      path: '/boleto'
       fullPath: '/e/$slug/boleto'
       preLoaderRoute: typeof PublicESlugBoletoRouteImport
-      parentRoute: typeof PublicRoute
+      parentRoute: typeof PublicESlugRouteRoute
     }
     '/_public/e/$slug/presentacion': {
       id: '/_public/e/$slug/presentacion'
-      path: '/e/$slug/presentacion'
+      path: '/presentacion'
       fullPath: '/e/$slug/presentacion'
       preLoaderRoute: typeof PublicESlugPresentacionRouteImport
-      parentRoute: typeof PublicRoute
+      parentRoute: typeof PublicESlugRouteRoute
     }
     '/_public/e/$slug/subir': {
       id: '/_public/e/$slug/subir'
-      path: '/e/$slug/subir'
+      path: '/subir'
       fullPath: '/e/$slug/subir'
       preLoaderRoute: typeof PublicESlugSubirRouteImport
-      parentRoute: typeof PublicRoute
+      parentRoute: typeof PublicESlugRouteRoute
     }
     '/admin/_panel/eventos/': {
       id: '/admin/_panel/eventos/'
@@ -393,8 +410,7 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface PublicRouteChildren {
-  PublicFPhotoIdRoute: typeof PublicFPhotoIdRoute
+interface PublicESlugRouteRouteChildren {
   PublicESlugAlbumRoute: typeof PublicESlugAlbumRoute
   PublicESlugBoletoRoute: typeof PublicESlugBoletoRoute
   PublicESlugPresentacionRoute: typeof PublicESlugPresentacionRoute
@@ -402,13 +418,25 @@ interface PublicRouteChildren {
   PublicESlugIndexRoute: typeof PublicESlugIndexRoute
 }
 
-const PublicRouteChildren: PublicRouteChildren = {
-  PublicFPhotoIdRoute: PublicFPhotoIdRoute,
+const PublicESlugRouteRouteChildren: PublicESlugRouteRouteChildren = {
   PublicESlugAlbumRoute: PublicESlugAlbumRoute,
   PublicESlugBoletoRoute: PublicESlugBoletoRoute,
   PublicESlugPresentacionRoute: PublicESlugPresentacionRoute,
   PublicESlugSubirRoute: PublicESlugSubirRoute,
   PublicESlugIndexRoute: PublicESlugIndexRoute,
+}
+
+const PublicESlugRouteRouteWithChildren =
+  PublicESlugRouteRoute._addFileChildren(PublicESlugRouteRouteChildren)
+
+interface PublicRouteChildren {
+  PublicESlugRouteRoute: typeof PublicESlugRouteRouteWithChildren
+  PublicFPhotoIdRoute: typeof PublicFPhotoIdRoute
+}
+
+const PublicRouteChildren: PublicRouteChildren = {
+  PublicESlugRouteRoute: PublicESlugRouteRouteWithChildren,
+  PublicFPhotoIdRoute: PublicFPhotoIdRoute,
 }
 
 const PublicRouteWithChildren =

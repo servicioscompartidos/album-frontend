@@ -75,6 +75,12 @@ franja chica "Local"; con `prod`, nada. Si `/config.json` no carga, la app funci
 `pnpm test:e2e` levanta Vite solo (sin mocks) o reutiliza uno que ya esté corriendo en el 5173. **El backend tiene que estar corriendo** en `http://localhost:3000` (con su base arriba):
 el smoke de `/estado` verifica "API en línea" contra la API real.
 
+- El login del Admin (`e2e/auth.spec.ts`) lee las credenciales de `E2E_ADMIN_USERNAME` y
+  `E2E_ADMIN_PASSWORD` (las del admin de desarrollo del `.env` del backend; nunca en el código).
+- El registro del invitado (`e2e/registro.spec.ts`) usa una identidad aleatoria por prueba.
+- El backend limita el login a 5 intentos fallidos y el registro a 20 por minuto por IP: si
+  corrés los e2e varias veces seguidas y aparece un `429`, esperá un minuto.
+
 ## Despliegue
 
 El CI mira solo `main` (`dev` se prueba en local). En cada PR a `main`, GitHub Actions corre las

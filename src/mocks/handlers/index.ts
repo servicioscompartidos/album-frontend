@@ -1,4 +1,5 @@
 import { authHandlers } from '@/mocks/handlers/auth.handlers';
 import { healthHandlers } from '@/mocks/handlers/health.handlers';
+import { participantsHandlers } from '@/mocks/handlers/participants.handlers';
 
-export const handlers = [...healthHandlers, ...authHandlers];
+export const handlers = [...healthHandlers, ...authHandlers, ...participantsHandlers];

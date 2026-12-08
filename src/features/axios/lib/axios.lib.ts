@@ -3,6 +3,7 @@ import Axios, { isAxiosError } from 'axios';
 import { API_BASE_URL, API_TIMEOUT } from '@/features/axios/constants/axios.constants';
 import { getApiErrorInfo } from '@/features/axios/helpers/api-error.helper';
 import { useModalUnauthorizedStore } from '@/store/modal-unauthorized.store';
+import { useParticipantStore } from '@/store/participant.store';
 
 /**
  * Única instancia de Axios de la app. Solo la usan los `services`.
@@ -15,6 +16,9 @@ export const api = Axios.create({
   withCredentials: true,
   headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
 });
+
+/** Header con el token de dispositivo del participante. */
+export const DEVICE_TOKEN_HEADER = 'X-Device-Token';
 
 /**
  * Endpoints cuyo 401 NO es una sesión vencida: el login (credenciales incorrectas) y
@@ -31,18 +35,53 @@ function requestPath(url: string | undefined): string {
     : withSlash;
 }
 
-/** ¿Este 401 significa que venció la sesión del Admin? */
-export function isAdminSessionExpired(error: unknown): boolean {
-  if (!isAxiosError(error) || error.response?.status !== 401) return false;
-  return !SESSION_PROBE_PATHS.includes(requestPath(error.config?.url));
+/**
+ * Endpoints del participante (se autentican con el token de dispositivo). En adelante se suman
+ * los de Fotos.
+ */
+const PARTICIPANT_PATH_PREFIXES = ['/participantes'];
+
+function isParticipantPath(path: string): boolean {
+  return PARTICIPANT_PATH_PREFIXES.some(
+    (prefix) => path === prefix || path.startsWith(`${prefix}/`),
+  );
 }
 
-// Un 401 de un endpoint de gestión abre el modal "Sesión expirada" (con el title y message del
-// backend). Las redirecciones al login las hacen los `beforeLoad` de las rutas, no este interceptor.
+/** Ruta del request si el error es un 401; `null` si no lo es. */
+function unauthorizedPath(error: unknown): string | null {
+  if (!isAxiosError(error) || error.response?.status !== 401) return null;
+  return requestPath(error.config?.url);
+}
+
+/** ¿Este 401 significa que el token de dispositivo del participante ya no vale? */
+export function isParticipantTokenRejected(error: unknown): boolean {
+  const path = unauthorizedPath(error);
+  return path !== null && isParticipantPath(path);
+}
+
+/** ¿Este 401 significa que venció la sesión del Admin? (solo endpoints de gestión) */
+export function isAdminSessionExpired(error: unknown): boolean {
+  const path = unauthorizedPath(error);
+  return path !== null && !SESSION_PROBE_PATHS.includes(path) && !isParticipantPath(path);
+}
+
+// Token de dispositivo del participante, si el teléfono está registrado. Nunca se loguea.
+api.interceptors.request.use((config) => {
+  const token = useParticipantStore.getState().token;
+  if (token) config.headers.set(DEVICE_TOKEN_HEADER, token);
+  return config;
+});
+
+// - Un 401 de un endpoint de gestión abre el modal "Sesión expirada" (con el title y message del
+//   backend). Las redirecciones al login las hacen los `beforeLoad` de las rutas, no este interceptor.
+// - Un 401 de un endpoint del participante borra el registro del teléfono (sin el modal del Admin):
+//   la ruta `/` vuelve a mostrar el formulario.
 api.interceptors.response.use(
   (response) => response,
   (error: unknown) => {
-    if (isAdminSessionExpired(error)) {
+    if (isParticipantTokenRejected(error)) {
+      useParticipantStore.getState().clear();
+    } else if (isAdminSessionExpired(error)) {
       const { title, message } = getApiErrorInfo(error);
       useModalUnauthorizedStore.getState().openModalUnauthorized({ title, message });
     }
