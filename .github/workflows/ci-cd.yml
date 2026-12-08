@@ -1,9 +1,10 @@
 name: ci-cd
 
-# Una sola rama: main. Pruebas y producción son dos GitHub Environments y dos stacks de Portainer.
-# PR a main: pruebas + build de Docker (sin deploy).
-# Push (merge) a main: deploy a pruebas y, si queda sano, deploy a producción.
-# "Run workflow" a mano sobre main: igual que un push; con "solo pruebas" no toca producción.
+# CI/CD del frontend, según la guía de despliegue de la empresa
+# (GitHub Actions → self-hosted runner → webhook de Portainer). Un solo ambiente: producción.
+# - PR a main: pruebas + build de Docker (sin deploy).
+# - Merge (push) a main o "Run workflow" sobre main: test + docker → deploy.
+# La rama dev se prueba en local: el CI no corre sobre ella.
 on:
   # Sin paths-ignore en los PR: los checks son obligatorios en la protección de ramas,
   # y un PR que solo cambia documentación quedaría bloqueado esperándolos.
@@ -13,11 +14,6 @@ on:
     branches: [main]
     paths-ignore: ['docs/**', '*.md']
   workflow_dispatch:
-    inputs:
-      solo_pruebas:
-        description: Desplegar solo en pruebas (no tocar producción)
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -54,20 +50,78 @@ jobs:
           cache-from: type=gha,scope=frontend
           cache-to: type=gha,mode=max,scope=frontend
 
-  # Nunca en un PR: el runner interno no ejecuta código sin revisar. Solo desde main.
-  deploy-pruebas:
+  deploy:
     needs: [test, docker]
+    # Nunca en un PR: así el runner interno no ejecuta código sin revisar.
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    uses: ./.github/workflows/deploy.yml
-    with:
-      ambiente: pruebas
-    secrets: inherit
+    runs-on: [self-hosted, portainer]
+    environment: production
+    concurrency:
+      group: deploy-frontend
+      cancel-in-progress: false
+    timeout-minutes: 25
+    env:
+      PORTAINER_WEBHOOK_URL: ${{ secrets.PORTAINER_WEBHOOK_URL }}
+      # URL de /version.json del frontend publicado, p. ej. http://<host>:10076/version.json
+      HEALTH_URL: ${{ vars.HEALTH_URL }}
+      PORTAINER_TLS_INSECURE: ${{ vars.PORTAINER_TLS_INSECURE }}
+      HEALTH_TIMEOUT_SECONDS: '900'
+    steps:
+      - name: Validar configuración
+        run: |
+          missing=0
+          [ -z "$PORTAINER_WEBHOOK_URL" ] && { echo "::error::Falta el secreto PORTAINER_WEBHOOK_URL en el environment production"; missing=1; }
+          [ -z "$HEALTH_URL" ] && { echo "::error::Falta la variable HEALTH_URL en el environment production"; missing=1; }
+          exit $missing
 
-  # Producción solo si pruebas quedó sano con el mismo commit.
-  deploy-prod:
-    needs: [deploy-pruebas]
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && !inputs.solo_pruebas
-    uses: ./.github/workflows/deploy.yml
-    with:
-      ambiente: prod
-    secrets: inherit
+      - name: Disparar redeploy en Portainer
+        run: |
+          now=$(date +%s)
+          echo "$now" > "$RUNNER_TEMP/deploy_started_at"
+          echo $(( now + HEALTH_TIMEOUT_SECONDS )) > "$RUNNER_TEMP/deploy_deadline"
+          tls_opts=""
+          [ "${PORTAINER_TLS_INSECURE:-true}" = "true" ] && tls_opts="--insecure"
+          set +e
+          curl --fail --silent --show-error --max-time 600 $tls_opts -X POST "$PORTAINER_WEBHOOK_URL"
+          rc=$?
+          set -e
+          if [ $rc -eq 28 ]; then
+            echo "::warning::Webhook sin respuesta en 600s; se sigue verificando el health."
+          elif [ $rc -ne 0 ]; then
+            echo "::error::Webhook falló (curl exit $rc)."; exit $rc
+          fi
+
+      # Contenedor nuevo = builtAt de /version.json posterior al webhook.
+      - name: Esperar frontend nuevo (health)
+        run: |
+          started_at=$(cat "$RUNNER_TEMP/deploy_started_at")
+          deadline=$(cat "$RUNNER_TEMP/deploy_deadline")
+          while [ "$(date +%s)" -lt "$deadline" ]; do
+            body=$(curl --fail --silent --max-time 10 -H 'Cache-Control: no-cache' "$HEALTH_URL" || true)
+            built_at=$(printf '%s' "$body" | grep -o '"builtAt":[0-9]*' | grep -o '[0-9]*$' || true)
+            if [ -n "$built_at" ] && [ "$built_at" -ge "$started_at" ]; then
+              echo "Frontend nuevo vivo (builtAt ${built_at}, webhook ${started_at})."; exit 0
+            fi
+            echo "Esperando... (builtAt='${built_at:-sin respuesta}', webhook ${started_at})"
+            sleep 15
+          done
+          echo "::error::El frontend nuevo no apareció en ${HEALTH_TIMEOUT_SECONDS}s. Revisar el build y los logs del stack en Portainer."
+          exit 1
+
+      # El nginx del frontend tiene que llegar al backend por la red album-prod-net.
+      - name: Verificar proxy al backend (/api/health/live)
+        run: |
+          deadline=$(cat "$RUNNER_TEMP/deploy_deadline")
+          rest="${HEALTH_URL#*://}"
+          origin="${HEALTH_URL%%://*}://${rest%%/*}"
+          url="${origin}/api/health/live"
+          while [ "$(date +%s)" -lt "$deadline" ]; do
+            code=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 10 "$url" || true)
+            if [ "$code" = "200" ]; then
+              echo "El proxy de /api llega al backend (${url} → 200)."; exit 0
+            fi
+            echo "Esperando... (${url} → ${code:-sin respuesta})"
+            sleep 15
+          done
+          echo "::error::${url} no respondió 200 en ${HEALTH_TIMEOUT_SECONDS}s. Revisar que el stack del backend esté arriba y en la red album-prod-net."
+          exit 1

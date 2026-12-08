@@ -79,7 +79,7 @@ el smoke de `/estado` verifica "API en línea" contra la API real.
 
 El CI mira solo `main` (`dev` se prueba en local). En cada PR a `main`, GitHub Actions corre las
 pruebas y el build de Docker. Al hacer merge, un runner self-hosted dispara el webhook del stack de
-Portainer de pruebas y, si queda sano, el de producción (`.github/workflows/deploy.yml`). El paso a paso (GitHub, runner, stacks y variables) está en el
+Portainer de producción (job `deploy`, environment `production`), según la guía de despliegue de la empresa. El paso a paso (GitHub, runner, stacks y variables) está en el
 runbook `docs/despliegue.md` de `album-backend`.
 
 | Archivo                       | Qué es                                                                                 |
