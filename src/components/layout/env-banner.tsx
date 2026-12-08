@@ -11,8 +11,8 @@ const BANNER_HEIGHT: Record<AppEnv, string> = {
 };
 
 /**
- * Franja fija arriba que indica el ambiente: "Ambiente de pruebas" en pruebas, una franja chica
- * "Local" en local y nada en prod. Envuelve toda la app y publica su alto en `--env-banner-h`
+ * Franja fija arriba que indica el ambiente: "Ambiente de pruebas" en pruebas (solo el ensayo local
+ * del compose de despliegue), una franja chica "Local" en local y nada en prod. Envuelve toda la app y publica su alto en `--env-banner-h`
  * para que el resto de los layouts (incluido el sidebar fijo) se corra hacia abajo.
  */
 export function EnvBannerFrame({ children }: { children: ReactNode }) {
