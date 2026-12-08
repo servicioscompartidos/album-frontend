@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from '@playwright/test';
 
 /**
  * Registro del invitado en `/` contra la API real (backend en localhost:3000, ver README).
@@ -16,30 +16,64 @@ function randomIdentidad(): string {
 }
 
 async function register(page: Page, name: string, identidad: string): Promise<void> {
-  await page.getByLabel('Nombre', { exact: true }).fill(name);
-  await page.getByLabel('Identidad', { exact: true }).fill(identidad);
-  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.getByLabel('Número de identidad', { exact: true }).fill(identidad);
+  await page.getByLabel('Nombre completo', { exact: true }).fill(name);
+  await page.getByRole('button', { name: 'Registrarse' }).click();
 }
+
+/** Captura para revisar el diseño a ojo (no se compara): queda en `test-results/`. */
+async function captureDesign(page: Page, testInfo: TestInfo, name: string): Promise<void> {
+  await page.screenshot({ path: testInfo.outputPath(`${name}-${testInfo.project.name}.png`) });
+}
+
+test('diseño de la pantalla de registro (captura en móvil y escritorio)', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1, name: 'Registro' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'UNO' })).toBeVisible();
+  await expect(page.getByLabel('Número de identidad', { exact: true })).toBeEditable();
+  await expect(page.getByLabel('Nombre completo', { exact: true })).toBeEditable();
+
+  // Al terminar la animación de entrada (la más larga, ~1.6 s), la captura.
+  await page.waitForTimeout(2000);
+
+  // La pantalla entra justa: sin scroll vertical (los e2e no tienen los tipos del DOM).
+  const overflow = Number(
+    await page.evaluate(
+      'document.documentElement.scrollHeight - document.documentElement.clientHeight',
+    ),
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+  await captureDesign(page, testInfo, 'registro');
+});
 
 test('registro en /: formulario, error, entrar, listado y recargar', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('heading', { name: 'Registrate' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Registro' })).toBeVisible();
   await expect(
     page.getByText('Las fotos que compartas serán visibles para los asistentes de los eventos.'),
   ).toBeVisible();
 
-  // Identidad incompleta: el error junto al campo.
-  await register(page, 'Ana Prueba', '0801-1997');
+  // Identidad incompleta y una sola palabra en el nombre: el error junto a cada campo.
+  await register(page, 'Ana', '0801-1997');
   await expect(page.getByText('Escribí una identidad válida (0000-0000-00000).')).toBeVisible();
+  await expect(page.getByText('Escribí tu nombre y apellido.')).toBeVisible();
+
+  // El nombre deja solo letras y espacios.
+  const nombre = page.getByLabel('Nombre completo', { exact: true });
+  await nombre.fill('');
+  await nombre.pressSequentially('Ana2 Prueba!');
+  await expect(nombre).toHaveValue('Ana Prueba');
 
   // La máscara pone los guiones; registrarse muestra el listado con el nombre.
   const identidad = randomIdentidad();
-  await page.getByLabel('Identidad', { exact: true }).fill(identidad);
-  await expect(page.getByLabel('Identidad', { exact: true })).toHaveValue(
+  await page.getByLabel('Número de identidad', { exact: true }).fill(identidad);
+  await expect(page.getByLabel('Número de identidad', { exact: true })).toHaveValue(
     `${identidad.slice(0, 4)}-${identidad.slice(4, 8)}-${identidad.slice(8)}`,
   );
-  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.getByRole('button', { name: 'Registrarse' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Álbumes' })).toBeVisible();
   await expect(page.getByText('Hola, Ana')).toBeVisible();
   await expect(
@@ -56,7 +90,7 @@ test('registro en /: formulario, error, entrar, listado y recargar', async ({ pa
 test('una página del evento sin registro lleva a / y, al registrarse, vuelve', async ({ page }) => {
   await page.goto('/e/demo/album');
   await expect(page).toHaveURL(/\/\?redirect=%2Fe%2Fdemo%2Falbum$/);
-  await expect(page.getByRole('heading', { name: 'Registrate' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Registro' })).toBeVisible();
 
   await register(page, 'Beto Prueba', randomIdentidad());
   await expect(page).toHaveURL(/\/e\/demo\/album$/);

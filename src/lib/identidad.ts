@@ -15,6 +15,14 @@ export function maskIdentidad(value: string): string {
   return `${digits.slice(0, 4)}-${digits.slice(4, 8)}-${digits.slice(8)}`;
 }
 
+/**
+ * Filtro del nombre mientras se escribe: solo letras (con tildes, `ñ` y `ü`) y espacios. Saca
+ * números y símbolos, también de lo pegado (`Ana2 Torres!` → `Ana Torres`).
+ */
+export function filterName(value: string): string {
+  return value.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ\s]/g, '');
+}
+
 /** Primer nombre, para el saludo ("Ana Torres" → "Ana"). */
 export function firstName(name: string): string {
   return name.trim().split(/\s+/)[0] ?? '';

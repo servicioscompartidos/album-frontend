@@ -14,7 +14,7 @@ describe('páginas del evento', () => {
     ['/f/abc123', '/f/abc123'],
   ])('sin registro, %s manda a /?redirect=…', async (path, redirect) => {
     const { router } = renderApp(path);
-    expect(await screen.findByRole('heading', { name: 'Registrate' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Registro' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/');
     expect(router.state.location.search).toEqual({ redirect });
   });

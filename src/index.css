@@ -20,6 +20,8 @@
   --uno-gris-uno: #bdc5ca;
   --uno-borde-control: #7a8793;
   --uno-error: #b42318;
+  /* Error legible sobre el vidrio oscuro del registro (texto chico sobre la foto) */
+  --uno-error-claro: #fca5a5;
   --uno-ok: #1d6b3e;
   --uno-ok-suave: #e3f4ea;
 
@@ -108,6 +110,10 @@
   --color-brand-accent: var(--brand-accent);
   --color-success: var(--success);
   --color-success-muted: var(--success-muted);
+
+  /* Registro sobre la foto: tinta del oscurecido y errores sobre el vidrio */
+  --color-noche: var(--uno-noche);
+  --color-error-claro: var(--uno-error-claro);
 }
 
 @layer base {
@@ -119,5 +125,113 @@
   }
   body {
     @apply min-h-svh bg-background font-sans text-foreground antialiased;
+  }
+}
+
+/*
+ * Registro del invitado (`/`): foto de la estación de fondo y animación de entrada.
+ * Referencia: album-backend/docs/design/registro/ (registro-uno.html).
+ */
+
+/* La foto: 1280 px hasta 768 px de ancho y 1920 px en el resto. Alineada al 25 % para que
+   quepa el cielo de la izquierda (el shader usa la misma alineación: vec2(0.25, 0.5)). */
+@utility bg-registro-hero {
+  background-image: url('/images/registro/hero-estacion.jpg');
+  background-size: cover;
+  background-position: 25% center;
+  @media (max-width: 768px) {
+    background-image: url('/images/registro/hero-estacion-1280.jpg');
+  }
+}
+
+/* El autocompletado del navegador no pinta el campo de vidrio de blanco ni de amarillo. */
+@utility glass-autofill {
+  &:-webkit-autofill,
+  &:-webkit-autofill:hover,
+  &:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--uno-blanco);
+    caret-color: var(--uno-blanco);
+    transition: background-color 600000s 0s;
+  }
+}
+
+@keyframes bgIn {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(0.96);
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+
+@keyframes itemIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes logoIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(-25deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.08) rotate(4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Solo cambian opacidad y posición: los campos se pueden enfocar y usar desde el primer momento. */
+@utility anim-bg {
+  animation: bgIn 1.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@utility anim-card {
+  animation: cardIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.35s both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@utility anim-logo {
+  animation: logoIn 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) 0.7s both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* El orden de cada elemento va en `--i` (style={{ '--i': N }}). */
+@utility anim-item {
+  animation: itemIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(0.85s + var(--i, 0) * 0.12s);
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
   }
 }

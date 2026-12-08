@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Images } from 'lucide-react';
 
+import { GlassCard, LogoUnoBadge } from '@/components/registro/glass-card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { firstName } from '@/lib/identidad';
@@ -8,8 +9,10 @@ import { participantKeys } from '@/queries/participants/participants.queries';
 import { useParticipantStore } from '@/store/participant.store';
 
 /**
- * `/` con el teléfono registrado: el listado de álbumes. Por ahora siempre vacío (sin llamada
- * a la API): los eventos llegan en la feature 2.
+ * `/` con el teléfono registrado: el listado de álbumes, en una tarjeta de vidrio sobre el mismo
+ * fondo que el registro (`SkyLayout`, en la ruta). Sin la animación de entrada del registro: al
+ * registrarse, el fondo sigue montado y la tarjeta solo cambia de contenido.
+ * Por ahora siempre vacío (sin llamada a la API): los eventos llegan en la feature 2.
  */
 export function InicioPage() {
   const participante = useParticipantStore((state) => state.participante);
@@ -23,19 +26,18 @@ export function InicioPage() {
   };
 
   return (
-    <section className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <p className="text-xs tracking-[0.28em] text-secondary uppercase">
+    <GlassCard className="motion-safe:animate-in motion-safe:fade-in">
+      <header className="flex flex-col items-center gap-1 text-center">
+        <LogoUnoBadge className="mb-4" />
+        <p className="text-xs tracking-[0.28em] text-white/85 uppercase">
           Hola, {firstName(participante?.name ?? '')}
         </p>
-        <h1 className="text-[28px] leading-tight font-black tracking-wide text-brand uppercase md:text-4xl">
-          Álbumes
-        </h1>
+        <h1 className="text-3xl font-bold">Álbumes</h1>
       </header>
 
-      <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border bg-muted px-6 py-10 text-center">
-        <Images aria-hidden="true" className="size-8 text-secondary" />
-        <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
+      <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-white/40 bg-white/10 px-6 py-8 text-center">
+        <Images aria-hidden="true" className="size-8 text-white/85" />
+        <p className="max-w-xs text-sm leading-relaxed text-white/90">
           Todavía no hay álbumes. Cuando haya un evento, aparece acá.
         </p>
       </div>
@@ -45,23 +47,24 @@ export function InicioPage() {
         variant="link"
         size="sm"
         onClick={changePerson}
-        className="self-center font-normal text-muted-foreground"
+        className="mx-auto flex font-normal text-white/85 hover:text-white"
       >
         ¿No sos vos? Cambiar de persona
       </Button>
-    </section>
+    </GlassCard>
   );
 }
 
 /** Mientras `/` valida el registro guardado (`GET /api/participantes/me`). */
 export function InicioSkeleton() {
   return (
-    <section role="status" aria-label="Cargando" className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-3 w-24" />
-        <Skeleton className="h-8 w-40" />
+    <GlassCard role="status" aria-label="Cargando">
+      <div className="flex flex-col items-center gap-2">
+        <Skeleton className="mb-4 size-20 rounded-2xl bg-white/20" />
+        <Skeleton className="h-3 w-24 bg-white/20" />
+        <Skeleton className="h-8 w-40 bg-white/20" />
       </div>
-      <Skeleton className="h-36 w-full rounded-xl" />
-    </section>
+      <Skeleton className="h-36 w-full rounded-xl bg-white/20" />
+    </GlassCard>
   );
 }

@@ -1,10 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { CircleAlert, Info } from 'lucide-react';
-import { useState } from 'react';
+import { ArrowRight, CircleAlert, IdCard, Info, User, type LucideIcon } from 'lucide-react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 
-import { LogoPlaceholder } from '@/components/layout/logo-placeholder';
+import { GlassCard, LogoUnoBadge } from '@/components/registro/glass-card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -15,13 +15,13 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
 import { getApiErrorInfo } from '@/features/axios/helpers/api-error.helper';
 import { applyValidationErrors } from '@/features/axios/helpers/apply-validation-errors.helper';
-import { IDENTIDAD_MASKED_LENGTH, maskIdentidad } from '@/lib/identidad';
+import { filterName, IDENTIDAD_MASKED_LENGTH, maskIdentidad } from '@/lib/identidad';
 import { resolveParticipantRedirect } from '@/lib/participant-redirect';
+import { cn } from '@/lib/utils';
 import { useRegisterMutation } from '@/mutation/participants/register.mutation';
-import { registroBodySchema } from '@/schemas/participants/participants.schema';
+import { registroFormSchema } from '@/schemas/participants/participants.schema';
 import type { RegistroBody, RegistroFormValues } from '@/types/participants/participants.type';
 
 interface RegistroAlert {
@@ -29,11 +29,34 @@ interface RegistroAlert {
   message: string;
 }
 
-const labelClassName = 'text-xs font-bold tracking-widest text-brand uppercase';
+/** Orden de aparición de cada elemento (`anim-item` usa `--i` para el retraso). */
+const itemOrder = (index: number) => ({ '--i': index }) as CSSProperties;
 
 /**
- * `/` sin registro en el teléfono: nombre e identidad (con máscara `0000-0000-00000`) y el aviso
- * de privacidad. Mobile first: arriba la franja azul-uno con el logo; desde tablet, dos columnas.
+ * Campo de vidrio: sin caja, con línea inferior que se pinta al enfocar. 16 px de texto
+ * (`text-base`): con menos, iOS hace zoom al enfocar. El `placeholder=" "` hace flotar la etiqueta.
+ */
+const inputClassName =
+  'peer glass-autofill block w-full appearance-none rounded-none border-0 border-b-2 border-white/60 bg-transparent px-0 py-2.5 text-base text-white transition-colors focus:border-brand-accent focus:ring-0 focus:outline-none aria-invalid:border-error-claro';
+
+/** Etiqueta flotante: sobre el campo vacío y, al enfocar o con texto, chica arriba. */
+const labelClassName =
+  'absolute top-2.5 left-0 -z-10 origin-[0] -translate-y-6 scale-75 gap-2 text-base leading-6 font-normal text-white/85 transition duration-300 peer-placeholder-shown:translate-y-0 peer-placeholder-shown:scale-100 peer-focus:-translate-y-6 peer-focus:scale-75 peer-focus:text-white data-[error=true]:text-error-claro';
+
+const messageClassName = 'text-sm font-medium text-error-claro';
+
+function FloatingLabel({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
+  return (
+    <FormLabel className={labelClassName}>
+      <Icon aria-hidden="true" className="size-4 shrink-0" />
+      {children}
+    </FormLabel>
+  );
+}
+
+/**
+ * `/` sin registro en el teléfono: identidad (con máscara `0000-0000-00000`) y nombre completo en
+ * una tarjeta de vidrio sobre la foto de la estación (el fondo lo pone `SkyLayout`, en la ruta).
  */
 export function RegistroPage() {
   const { redirect } = useSearch({ from: '/' });
@@ -42,7 +65,7 @@ export function RegistroPage() {
   const [alert, setAlert] = useState<RegistroAlert | null>(null);
 
   const form = useForm<RegistroFormValues, unknown, RegistroBody>({
-    resolver: zodResolver(registroBodySchema),
+    resolver: zodResolver(registroFormSchema),
     defaultValues: { name: '', identidad: '' },
   });
 
@@ -67,95 +90,105 @@ export function RegistroPage() {
   const isPending = registerParticipant.isPending || form.formState.isSubmitting;
 
   return (
-    <main className="flex min-h-[calc(100svh-var(--env-banner-h))] flex-col bg-brand md:flex-row">
-      <section className="relative overflow-hidden px-5 pt-6 pb-9 text-brand-foreground md:flex md:flex-1 md:flex-col md:justify-center md:p-10">
-        <div
-          aria-hidden="true"
-          className="absolute -top-10 -right-24 h-[420px] w-64 -skew-x-[24.5deg] bg-secondary/45"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 h-2 bg-brand-accent md:hidden"
-        />
-        <div className="relative z-10">
-          <LogoPlaceholder />
-          <p className="mt-8 mb-2.5 text-xs tracking-[0.28em] text-primary uppercase">Bienvenido</p>
-          <h1 className="text-[32px] leading-[1.05] font-black tracking-wide uppercase md:text-5xl">
-            Álbumes de los eventos
-          </h1>
-          <p className="mt-2.5 max-w-md text-sm leading-relaxed opacity-85 md:text-base">
-            Registrate una sola vez y entrá a todos los eventos desde este teléfono.
-          </p>
-        </div>
-      </section>
-
-      <section className="flex-1 bg-card px-5 pt-7 pb-7 text-card-foreground md:flex md:flex-[0_0_440px] md:flex-col md:justify-center md:p-12">
-        <h2 className="mb-1.5 text-xl font-black tracking-wide text-brand uppercase">Registrate</h2>
-        <p className="mb-5 text-sm leading-relaxed text-muted-foreground">
-          Solo tu nombre y tu identidad. Con eso ya puedes subir fotos y participar en los sorteos.
+    <GlassCard className="anim-card">
+      <div className="text-center">
+        <LogoUnoBadge className="anim-logo mb-4" />
+        <h1 className="anim-item text-3xl font-bold" style={itemOrder(0)}>
+          Registro
+        </h1>
+        <p className="anim-item mt-2 text-sm leading-relaxed text-white/85" style={itemOrder(1)}>
+          Ingresá tu identidad y tu nombre para entrar a los álbumes.
         </p>
+      </div>
 
-        <Form {...form}>
-          <form
-            noValidate
-            onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
-            className="flex flex-col gap-4"
-          >
-            {alert && (
-              <Alert variant="destructive">
-                <CircleAlert />
-                <AlertTitle>{alert.title}</AlertTitle>
-                <AlertDescription>{alert.message}</AlertDescription>
-              </Alert>
+      <Form {...form}>
+        <form
+          noValidate
+          onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
+          className="space-y-8"
+        >
+          {alert && (
+            <Alert
+              variant="destructive"
+              className="border-error-claro/50 bg-noche/50 text-error-claro *:data-[slot=alert-description]:text-white"
+            >
+              <CircleAlert />
+              <AlertTitle>{alert.title}</AlertTitle>
+              <AlertDescription>{alert.message}</AlertDescription>
+            </Alert>
+          )}
+
+          <FormField
+            control={form.control}
+            name="identidad"
+            render={({ field }) => (
+              <FormItem className="anim-item relative z-0 gap-1" style={itemOrder(2)}>
+                <FormControl>
+                  <input
+                    {...field}
+                    type="text"
+                    onChange={(event) => field.onChange(maskIdentidad(event.target.value))}
+                    inputMode="numeric"
+                    autoComplete="off"
+                    maxLength={IDENTIDAD_MASKED_LENGTH}
+                    placeholder=" "
+                    className={cn(inputClassName, 'tracking-wider')}
+                  />
+                </FormControl>
+                <FloatingLabel icon={IdCard}>Número de identidad</FloatingLabel>
+                <FormMessage className={messageClassName} />
+              </FormItem>
             )}
+          />
 
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className={labelClassName}>Nombre</FormLabel>
-                  <FormControl>
-                    <Input {...field} autoComplete="name" className="h-12 text-base" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+          <FormField
+            control={form.control}
+            name="name"
+            render={({ field }) => (
+              <FormItem className="anim-item relative z-0 gap-1" style={itemOrder(3)}>
+                <FormControl>
+                  <input
+                    {...field}
+                    type="text"
+                    onChange={(event) => field.onChange(filterName(event.target.value))}
+                    autoComplete="name"
+                    autoCapitalize="words"
+                    placeholder=" "
+                    className={inputClassName}
+                  />
+                </FormControl>
+                <FloatingLabel icon={User}>Nombre completo</FloatingLabel>
+                <FormMessage className={messageClassName} />
+              </FormItem>
+            )}
+          />
 
-            <FormField
-              control={form.control}
-              name="identidad"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className={labelClassName}>Identidad</FormLabel>
-                  <FormControl>
-                    <Input
-                      {...field}
-                      onChange={(event) => field.onChange(maskIdentidad(event.target.value))}
-                      inputMode="numeric"
-                      maxLength={IDENTIDAD_MASKED_LENGTH}
-                      placeholder="0000-0000-00000"
-                      autoComplete="off"
-                      className="h-12 text-base"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+          <Button
+            type="submit"
+            variant="secondary"
+            size="lg"
+            disabled={isPending}
+            className="anim-item group w-full"
+            style={itemOrder(4)}
+          >
+            {isPending ? 'Registrando…' : 'Registrarse'}
+            {!isPending && (
+              <ArrowRight
+                aria-hidden="true"
+                className="size-5 transition-transform group-hover:translate-x-1"
+              />
+            )}
+          </Button>
+        </form>
+      </Form>
 
-            <p className="flex items-start gap-2.5 rounded-lg bg-muted p-3 text-[13px] leading-snug text-foreground">
-              <Info aria-hidden="true" className="mt-px size-4.5 shrink-0 text-secondary" />
-              Las fotos que compartas serán visibles para los asistentes de los eventos.
-            </p>
-
-            <Button type="submit" size="lg" disabled={isPending} className="w-full">
-              {isPending ? 'Entrando…' : 'Entrar'}
-            </Button>
-          </form>
-        </Form>
-      </section>
-    </main>
+      <p
+        className="anim-item flex items-start justify-center gap-2 text-center text-xs leading-snug text-white/85"
+        style={itemOrder(5)}
+      >
+        <Info aria-hidden="true" className="mt-px size-4 shrink-0" />
+        Las fotos que compartas serán visibles para los asistentes de los eventos.
+      </p>
+    </GlassCard>
   );
 }

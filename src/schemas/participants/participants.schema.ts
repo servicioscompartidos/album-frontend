@@ -70,3 +70,16 @@ export const participanteMeDataSchema = z.object({
 export const registroSearchSchema = z.object({
   redirect: z.string().optional().catch(undefined),
 });
+
+export const NAME_AND_SURNAME_MESSAGE = 'Escribí tu nombre y apellido.';
+
+/**
+ * Formulario de registro: el body del contrato más una regla propia de la pantalla, al menos
+ * nombre y apellido (dos palabras). El contrato no cambia: el backend sigue aceptando un nombre
+ * de 2 a 100 caracteres.
+ */
+export const registroFormSchema = registroBodySchema.extend({
+  name: contactNameSchema.refine((name) => name.split(/\s+/).length >= 2, {
+    message: NAME_AND_SURNAME_MESSAGE,
+  }),
+});

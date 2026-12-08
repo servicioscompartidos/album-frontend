@@ -19,7 +19,7 @@ describe('/ con registro: listado de álbumes', () => {
     expect(
       screen.getByText('Todavía no hay álbumes. Cuando haya un evento, aparece acá.'),
     ).toBeInTheDocument();
-    expect(screen.queryByLabelText('Identidad')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Número de identidad')).not.toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/');
   });
 
@@ -40,7 +40,7 @@ describe('/ con registro: listado de álbumes', () => {
   it('si me responde 401, borra el registro y muestra el formulario (sin el modal del Admin)', async () => {
     registerPhone('token-que-ya-no-vale');
     const { queryClient } = renderApp('/');
-    expect(await screen.findByRole('heading', { name: 'Registrate' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Registro' })).toBeInTheDocument();
     expect(useParticipantStore.getState()).toMatchObject({ token: null, participante: null });
     expect(useModalUnauthorizedStore.getState().isOpen).toBe(false);
     expect(queryClient.getQueryData(participantMeOptions().queryKey)).toBeUndefined();
@@ -76,7 +76,7 @@ describe('/ con registro: listado de álbumes', () => {
     await user.click(
       await screen.findByRole('button', { name: '¿No sos vos? Cambiar de persona' }),
     );
-    expect(await screen.findByRole('heading', { name: 'Registrate' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Registro' })).toBeInTheDocument();
     expect(useParticipantStore.getState()).toMatchObject({ token: null, participante: null });
   });
 
@@ -87,9 +87,9 @@ describe('/ con registro: listado de álbumes', () => {
     await user.click(
       await screen.findByRole('button', { name: '¿No sos vos? Cambiar de persona' }),
     );
-    await user.type(await screen.findByLabelText('Nombre'), 'Ana Torres');
-    await user.type(screen.getByLabelText('Identidad'), '0802199900001');
-    await user.click(screen.getByRole('button', { name: 'Entrar' }));
+    await user.type(await screen.findByLabelText('Número de identidad'), '0802199900001');
+    await user.type(screen.getByLabelText('Nombre completo'), 'Ana Torres');
+    await user.click(screen.getByRole('button', { name: 'Registrarse' }));
     expect(await screen.findByText('Hola, Ana')).toBeInTheDocument();
     await waitFor(() =>
       expect(useParticipantStore.getState().participante?.identidad).toBe('0802-1999-00001'),

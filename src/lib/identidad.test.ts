@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { firstName, maskIdentidad } from '@/lib/identidad';
+import { filterName, firstName, maskIdentidad } from '@/lib/identidad';
 
 describe('maskIdentidad', () => {
   it.each([
@@ -37,5 +37,17 @@ describe('firstName', () => {
     ['', ''],
   ])('%s → %s', (name, expected) => {
     expect(firstName(name)).toBe(expected);
+  });
+});
+
+describe('filterName', () => {
+  it.each([
+    ['Ana Torres', 'Ana Torres'],
+    ['José Ñúñez Güell', 'José Ñúñez Güell'],
+    ['Ana2 Torres!', 'Ana Torres'],
+    ['María_López@3', 'MaríaLópez'],
+    ['123-456', ''],
+  ])('%s → %s', (value, expected) => {
+    expect(filterName(value)).toBe(expected);
   });
 });

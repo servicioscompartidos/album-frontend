@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-import { PublicLayout } from '@/components/layout/public-layout';
+import { SkyLayout } from '@/components/registro/sky-layout';
 import { validateParticipantRegistration } from '@/features/tanstack-router/guards/require-participant.guard';
 import { pageTitle } from '@/lib/page-title';
 import { InicioPage, InicioSkeleton } from '@/pages/inicio-page';
@@ -16,19 +16,16 @@ export const Route = createFileRoute('/')({
   // Con un registro guardado, pregunta si el token sigue valiendo (un 401 lo borra).
   loader: ({ context }) => validateParticipantRegistration(context.queryClient),
   pendingComponent: () => (
-    <PublicLayout>
+    <SkyLayout>
       <InicioSkeleton />
-    </PublicLayout>
+    </SkyLayout>
   ),
   component: RouteComponent,
 });
 
+// El fondo (`SkyLayout`) es el mismo para las dos pantallas: al registrarse no se vuelve a montar
+// (ni a animar), solo cambia la tarjeta.
 function RouteComponent() {
   const registered = useParticipantStore((state) => Boolean(state.token && state.participante));
-  if (!registered) return <RegistroPage />;
-  return (
-    <PublicLayout>
-      <InicioPage />
-    </PublicLayout>
-  );
+  return <SkyLayout>{registered ? <InicioPage /> : <RegistroPage />}</SkyLayout>;
 }
