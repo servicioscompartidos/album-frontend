@@ -75,7 +75,8 @@ describe('/admin/eventos', () => {
     expect(card.getByRole('button', { name: 'Editar Fiesta de fin de año' })).toBeInTheDocument();
     expect(card.getByRole('button', { name: 'Ver QR' })).toBeInTheDocument();
     await user.click(card.getByRole('button', { name: 'Más acciones de Fiesta de fin de año' }));
-    expect(await screen.findByRole('menuitem', { name: /Copiar enlace/ })).toBeInTheDocument();
+    expect(await screen.findByRole('menuitem', { name: /Ver participantes/ })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: /Copiar enlace/ })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: /Eliminar/ })).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: /Editar/ })).not.toBeInTheDocument();
   });
@@ -294,6 +295,19 @@ describe('sidebar y rutas', () => {
     const labels = screen.getAllByRole('link').map((link) => link.textContent);
     expect(labels.indexOf('Eventos')).toBeLessThan(labels.indexOf('Participantes'));
     expect(labels.indexOf('Participantes')).toBeLessThan(labels.indexOf('Rifas'));
+  });
+
+  it('"Ver participantes" abre la lista de ese evento', async () => {
+    setMockSession(true);
+    const { router } = await openPage();
+    const user = userEvent.setup();
+    await screen.findByText('Día de la familia UNO');
+    await openAction(user, 'Día de la familia UNO', 'Ver participantes');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/participantes'));
+    expect(router.state.location.search).toMatchObject({
+      evento: '00000000-0000-4000-8000-000000000e02',
+    });
+    expect(await screen.findByText('José Ramírez', {}, { timeout: 8000 })).toBeInTheDocument();
   });
 
   it('/admin/contactos redirige a /admin/participantes conservando la búsqueda', async () => {

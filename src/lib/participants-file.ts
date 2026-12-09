@@ -1,9 +1,12 @@
 import { IDENTIDAD_DIGITS } from '@/lib/identidad';
-import { MAX_IMPORT_FILE_BYTES, MAX_IMPORT_ROWS } from '@/schemas/contacts/contacts.schema';
-import type { ImportAviso, ImportFila } from '@/types/contacts/contacts.type';
+import {
+  MAX_IMPORT_FILE_BYTES,
+  MAX_IMPORT_ROWS,
+} from '@/schemas/participants/event-participants.schema';
+import type { ImportAviso, ImportFila } from '@/types/participants/event-participants.type';
 
 /**
- * Lectura de la lista de contactos que sube el Admin (`.xlsx` o `.csv`), en el navegador.
+ * Lectura de la lista de participantes que sube el Admin (`.xlsx` o `.csv`), en el navegador.
  * Solo arma las filas crudas `{ fila, name, identidad }`: la validación de cada valor es del backend.
  * `read-excel-file` y `papaparse` se cargan con `import()` solo cuando se importa.
  */
@@ -18,10 +21,10 @@ export const UNREADABLE_FILE_MESSAGE =
   'No pudimos leer el archivo. Revisá que sea un .xlsx o un .csv válido.';
 
 /** Error de la lectura del archivo, con el texto que se muestra en el diálogo. */
-export class ContactsFileError extends Error {
+export class ParticipantsFileError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = 'ContactsFileError';
+    this.name = 'ParticipantsFileError';
   }
 }
 
@@ -65,7 +68,8 @@ export function sheetRowsToFilas(rows: readonly (readonly SheetCell[])[]): Impor
   const header = rows[0];
   const nameColumn = header?.findIndex((cell) => normalizeHeader(cell) === 'nombre') ?? -1;
   const identidadColumn = header?.findIndex((cell) => normalizeHeader(cell) === 'identidad') ?? -1;
-  if (nameColumn < 0 || identidadColumn < 0) throw new ContactsFileError(MISSING_COLUMNS_MESSAGE);
+  if (nameColumn < 0 || identidadColumn < 0)
+    throw new ParticipantsFileError(MISSING_COLUMNS_MESSAGE);
 
   const filas: ImportFila[] = [];
   for (let index = 1; index < rows.length; index += 1) {
@@ -81,10 +85,10 @@ export function sheetRowsToFilas(rows: readonly (readonly SheetCell[])[]): Impor
           ? numberToIdentidad(rawIdentidad)
           : cellToText(rawIdentidad),
     });
-    if (filas.length > MAX_IMPORT_ROWS) throw new ContactsFileError(TOO_MANY_ROWS_MESSAGE);
+    if (filas.length > MAX_IMPORT_ROWS) throw new ParticipantsFileError(TOO_MANY_ROWS_MESSAGE);
   }
 
-  if (filas.length === 0) throw new ContactsFileError(NO_ROWS_MESSAGE);
+  if (filas.length === 0) throw new ParticipantsFileError(NO_ROWS_MESSAGE);
   return filas;
 }
 
@@ -136,11 +140,11 @@ function fileKind(file: File): 'xlsx' | 'csv' | null {
   return null;
 }
 
-/** Lee el archivo y devuelve sus filas. Lanza `ContactsFileError` con el texto para el diálogo. */
-export async function readContactsFile(file: File): Promise<ImportFila[]> {
+/** Lee el archivo y devuelve sus filas. Lanza `ParticipantsFileError` con el texto para el diálogo. */
+export async function readParticipantsFile(file: File): Promise<ImportFila[]> {
   const kind = fileKind(file);
-  if (!kind) throw new ContactsFileError(UNSUPPORTED_FILE_MESSAGE);
-  if (file.size > MAX_IMPORT_FILE_BYTES) throw new ContactsFileError(FILE_TOO_BIG_MESSAGE);
+  if (!kind) throw new ParticipantsFileError(UNSUPPORTED_FILE_MESSAGE);
+  if (file.size > MAX_IMPORT_FILE_BYTES) throw new ParticipantsFileError(FILE_TOO_BIG_MESSAGE);
 
   let rows: SheetCell[][];
   try {
@@ -151,7 +155,7 @@ export async function readContactsFile(file: File): Promise<ImportFila[]> {
       rows = await readSheet(file);
     }
   } catch {
-    throw new ContactsFileError(UNREADABLE_FILE_MESSAGE);
+    throw new ParticipantsFileError(UNREADABLE_FILE_MESSAGE);
   }
   return sheetRowsToFilas(rows);
 }

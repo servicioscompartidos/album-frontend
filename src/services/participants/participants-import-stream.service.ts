@@ -3,8 +3,12 @@ import {
   falloEventSchema,
   finEventSchema,
   progresoEventSchema,
-} from '@/schemas/contacts/contacts.schema';
-import type { FalloEvent, FinEvent, ProgresoEvent } from '@/types/contacts/contacts.type';
+} from '@/schemas/participants/event-participants.schema';
+import type {
+  FalloEvent,
+  FinEvent,
+  ProgresoEvent,
+} from '@/types/participants/event-participants.type';
 
 export interface ImportStreamHandlers {
   onProgreso: (event: ProgresoEvent) => void;
@@ -15,13 +19,13 @@ export interface ImportStreamHandlers {
 }
 
 /**
- * GET /api/contactos/importaciones/:id/eventos (SSE). Al conectarse manda el estado actual y
+ * GET /api/participantes/importaciones/:id/eventos (SSE). Al conectarse manda el estado actual y
  * después `progreso` por lote; `fin` y `fallo` son los últimos (el stream se cierra solo).
  * Devuelve la función que lo cierra.
  */
 export function streamImport(id: string, handlers: ImportStreamHandlers): () => void {
   return openEventStream({
-    path: `/contactos/importaciones/${encodeURIComponent(id)}/eventos`,
+    path: `/participantes/importaciones/${encodeURIComponent(id)}/eventos`,
     events: {
       progreso: streamEvent(progresoEventSchema, handlers.onProgreso),
       fin: streamEvent(finEventSchema, handlers.onFin, { final: true }),

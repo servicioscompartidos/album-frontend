@@ -1,14 +1,15 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
+import { toast } from 'sonner';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 
 import { resetAuthMock } from '@/mocks/handlers/auth.handlers';
-import { resetContactsMock } from '@/mocks/handlers/contacts.handlers';
+import { resetEventParticipantsMock } from '@/mocks/handlers/event-participants.handlers';
 import { resetEventsMock } from '@/mocks/handlers/events.handlers';
 import { resetParticipantsMock } from '@/mocks/handlers/participants.handlers';
 import { server } from '@/mocks/node';
 import { useAuthStore } from '@/store/auth.store';
-import { useContactImportStore } from '@/store/contact-import.store';
+import { useParticipantImportStore } from '@/store/participant-import.store';
 import { useModalUnauthorizedStore } from '@/store/modal-unauthorized.store';
 import { useParticipantStore } from '@/store/participant.store';
 
@@ -24,6 +25,11 @@ if (!URL.createObjectURL) {
   URL.createObjectURL = () => 'blob:mock-qr';
   URL.revokeObjectURL = () => {};
 }
+
+// jsdom no implementa la captura de puntero (Sonner la usa al tocar un aviso).
+Element.prototype.setPointerCapture ??= () => {};
+Element.prototype.releasePointerCapture ??= () => {};
+Element.prototype.hasPointerCapture ??= () => false;
 
 // jsdom no implementa matchMedia (lo usa el Sidebar para detectar móvil): se simula escritorio.
 if (!window.matchMedia) {
@@ -45,12 +51,14 @@ if (!window.matchMedia) {
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => {
   cleanup();
+  // Sonner repite los avisos activos a cada `Toaster` nuevo: sin esto pasan de una prueba a la otra.
+  toast.dismiss();
   server.resetHandlers();
   resetAuthMock();
   resetParticipantsMock();
-  resetContactsMock();
+  resetEventParticipantsMock();
   resetEventsMock();
-  useContactImportStore.getState().reset();
+  useParticipantImportStore.getState().reset();
   useAuthStore.setState({ admin: null });
   useModalUnauthorizedStore.setState({ isOpen: false });
   useParticipantStore.setState({ token: null, participante: null });

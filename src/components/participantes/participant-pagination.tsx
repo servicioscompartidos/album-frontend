@@ -2,10 +2,10 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { formatNumber } from '@/lib/format';
-import type { Paginacion } from '@/types/contacts/contacts.type';
+import type { Paginacion } from '@/types/participants/event-participants.type';
 
-/** "Página 2 de 14 · 683 contactos" con anterior / siguiente. */
-export function ContactPagination({
+/** "Página 2 de 14 · 683 participantes" con anterior / siguiente. */
+export function ParticipantPagination({
   paginacion,
   onPageChange,
   disabled,

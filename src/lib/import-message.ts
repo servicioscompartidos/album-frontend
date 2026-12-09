@@ -1,24 +1,19 @@
-import type { Importacion } from '@/types/contacts/contacts.type';
+import type { Importacion } from '@/types/participants/event-participants.type';
 
 /**
  * Mensaje del resultado de una importación, con la misma redacción que el evento `fin` del backend
- * (singular/plural y sin las partes en cero). Se usa si el resultado llega por GET (stream cortado)
- * en lugar de por `fin`.
+ * (singular/plural y sin la parte en cero): `Se agregaron 30 participantes a la lista (5 ya
+ * estaban).` Se usa si el resultado llega por GET (stream cortado) en lugar de por `fin`.
  */
 export function buildImportMessage(
-  importacion: Pick<Importacion, 'creadas' | 'yaExistian' | 'invalidas' | 'repetidas'>,
+  importacion: Pick<Importacion, 'agregados' | 'yaEnLista'>,
 ): string {
-  const { creadas, yaExistian } = importacion;
-  const skipped = importacion.invalidas + importacion.repetidas;
-
+  const { agregados, yaEnLista } = importacion;
   let first: string;
-  if (creadas === 0) first = 'No se agregó ningún contacto.';
-  else if (creadas === 1) first = 'Se agregó 1 contacto.';
-  else first = `Se agregaron ${creadas} contactos.`;
+  if (agregados === 0) first = 'No se agregó ningún participante a la lista';
+  else if (agregados === 1) first = 'Se agregó 1 participante a la lista';
+  else first = `Se agregaron ${agregados} participantes a la lista`;
 
-  const rest: string[] = [];
-  if (yaExistian > 0) rest.push(yaExistian === 1 ? '1 ya existía' : `${yaExistian} ya existían`);
-  if (skipped > 0) rest.push(skipped === 1 ? '1 fila se salteó' : `${skipped} filas se saltearon`);
-
-  return rest.length > 0 ? `${first} ${rest.join(' y ')}.` : first;
+  if (yaEnLista === 0) return `${first}.`;
+  return `${first} (${yaEnLista === 1 ? '1 ya estaba' : `${yaEnLista} ya estaban`}).`;
 }

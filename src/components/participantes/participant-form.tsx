@@ -12,49 +12,44 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { applyValidationErrors } from '@/features/axios/helpers/apply-validation-errors.helper';
-import { applyIdentityConflict } from '@/lib/contact-errors';
 import { IDENTIDAD_MASKED_LENGTH, maskIdentidad } from '@/lib/identidad';
-import { cn } from '@/lib/utils';
-import { contactFormSchema } from '@/schemas/contacts/contacts.schema';
-import type { ContactFormValues, ContactoBody } from '@/types/contacts/contacts.type';
+import { applyIdentityConflict } from '@/lib/participant-errors';
+import { participantFormSchema } from '@/schemas/participants/event-participants.schema';
+import type {
+  ParticipanteBody,
+  ParticipantFormValues,
+} from '@/types/participants/event-participants.type';
 
-interface ContactFormProps {
-  defaultValues?: ContactFormValues;
+interface ParticipantFormProps {
+  defaultValues?: ParticipantFormValues;
   submitLabel: string;
   pendingLabel: string;
-  /** Inline (alta: en una fila en escritorio) o apilado (edición, en un diálogo). */
-  layout: 'inline' | 'stacked';
-  /** Manda el contacto. Si falla, el 400 y el 409 de identidad se ponen en su campo. */
-  onSubmit: (values: ContactoBody) => Promise<unknown>;
+  /** Manda el participante. Si falla, el 400 y el 409 de identidad se ponen en su campo. */
+  onSubmit: (values: ParticipanteBody) => Promise<unknown>;
   /** Todo error que no es de un campo (404, sin conexión…). */
   onError?: (error: unknown) => void;
-  /** Se llama con el contacto ya guardado, antes de limpiar el formulario. */
+  /** Se llama con el participante ya guardado. */
   onSuccess?: () => void;
-  resetOnSuccess?: boolean;
-  className?: string;
 }
 
 /**
- * Nombre e identidad (con la máscara `0000-0000-00000` del registro) de un contacto. Lo usan el
- * alta en línea y el diálogo de edición.
+ * Nombre e identidad (con la máscara `0000-0000-00000` del registro) de un participante. Lo usan el
+ * modal de alta y el de edición.
  */
-export function ContactForm({
+export function ParticipantForm({
   defaultValues = { name: '', identidad: '' },
   submitLabel,
   pendingLabel,
-  layout,
   onSubmit,
   onError,
   onSuccess,
-  resetOnSuccess = false,
-  className,
-}: ContactFormProps) {
-  const form = useForm<ContactFormValues, unknown, ContactoBody>({
-    resolver: zodResolver(contactFormSchema),
+}: ParticipantFormProps) {
+  const form = useForm<ParticipantFormValues, unknown, ParticipanteBody>({
+    resolver: zodResolver(participantFormSchema),
     defaultValues,
   });
 
-  const submit = async (values: ContactoBody) => {
+  const submit = async (values: ParticipanteBody) => {
     try {
       await onSubmit(values);
     } catch (error) {
@@ -63,29 +58,21 @@ export function ContactForm({
       onError?.(error);
       return;
     }
-    if (resetOnSuccess) form.reset({ name: '', identidad: '' });
     onSuccess?.();
   };
-
-  const isPending = form.formState.isSubmitting;
-  const inline = layout === 'inline';
 
   return (
     <Form {...form}>
       <form
         noValidate
         onSubmit={(event) => void form.handleSubmit(submit)(event)}
-        className={cn(
-          'flex flex-col gap-4',
-          inline && 'md:flex-row md:items-start md:gap-3',
-          className,
-        )}
+        className="flex flex-col gap-4"
       >
         <FormField
           control={form.control}
           name="name"
           render={({ field }) => (
-            <FormItem className={cn(inline && 'md:w-64')}>
+            <FormItem>
               <FormLabel>Nombre</FormLabel>
               <FormControl>
                 <Input
@@ -105,7 +92,7 @@ export function ContactForm({
           control={form.control}
           name="identidad"
           render={({ field }) => (
-            <FormItem className={cn(inline && 'md:w-52')}>
+            <FormItem>
               <FormLabel>Identidad</FormLabel>
               <FormControl>
                 <Input
@@ -123,12 +110,8 @@ export function ContactForm({
             </FormItem>
           )}
         />
-        <Button
-          type="submit"
-          disabled={isPending}
-          className={cn('w-full', inline && 'md:mt-[1.625rem] md:w-auto')}
-        >
-          {isPending ? pendingLabel : submitLabel}
+        <Button type="submit" disabled={form.formState.isSubmitting} className="w-full">
+          {form.formState.isSubmitting ? pendingLabel : submitLabel}
         </Button>
       </form>
     </Form>

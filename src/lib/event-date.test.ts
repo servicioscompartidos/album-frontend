@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { dateBlockParts, isPastDate, splitEvents, todayIso } from '@/lib/event-date';
+import {
+  dateBlockParts,
+  isPastDate,
+  pickDefaultEvent,
+  splitEvents,
+  todayIso,
+} from '@/lib/event-date';
 import type { Evento } from '@/types/events/events.type';
 
 function ev(id: string, eventDate: string): Evento {
@@ -69,5 +75,26 @@ describe('dateBlockParts', () => {
       year: '2027',
     });
     expect(dateBlockParts('2025-01-31', '2026-12-09').year).toBe('2025');
+  });
+});
+
+describe('pickDefaultEvent', () => {
+  const today = '2026-12-09';
+
+  it('elige el próximo más cercano (hoy cuenta)', () => {
+    const eventos = [ev('lejos', '2027-03-01'), ev('hoy', '2026-12-09'), ev('viejo', '2026-01-01')];
+    expect(pickDefaultEvent(eventos, today)?.id).toBe('hoy');
+    expect(
+      pickDefaultEvent([ev('lejos', '2027-03-01'), ev('cerca', '2026-12-20')], today)?.id,
+    ).toBe('cerca');
+  });
+
+  it('sin próximos, elige el anterior más reciente', () => {
+    const eventos = [ev('a', '2026-01-01'), ev('b', '2026-11-30'), ev('c', '2026-06-01')];
+    expect(pickDefaultEvent(eventos, today)?.id).toBe('b');
+  });
+
+  it('sin eventos no elige ninguno', () => {
+    expect(pickDefaultEvent([], today)).toBeUndefined();
   });
 });

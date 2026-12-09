@@ -40,3 +40,23 @@ export function formatDate(isoDate: string): string {
   const date = new Date(`${isoDate}T00:00:00Z`);
   return Number.isNaN(date.getTime()) ? '' : dateFormat.format(date);
 }
+
+const timeFormat = new Intl.DateTimeFormat('es-AR', {
+  hour: 'numeric',
+  minute: '2-digit',
+  hour12: true,
+});
+
+/** Hora de una fecha ISO (`2026-12-09T19:42:00-06:00` → `7:42 p. m.`); vacío si no es una fecha. */
+export function formatTime(iso: string): string {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? '' : timeFormat.format(date);
+}
+
+const shortDateFormat = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeZone: 'UTC' });
+
+/** Fecha corta sin hora (`2026-12-20` → `20 dic 2026`); vacío si no es una fecha. */
+export function formatShortDate(isoDate: string): string {
+  const date = new Date(`${isoDate}T00:00:00Z`);
+  return Number.isNaN(date.getTime()) ? '' : shortDateFormat.format(date);
+}

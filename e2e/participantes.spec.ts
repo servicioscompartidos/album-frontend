@@ -1,12 +1,18 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { deleteContactsByIdentidad } from './helpers/cleanup';
+import {
+  addParticipantByApi,
+  createEventByApi,
+  deleteEventWithParticipants,
+  type TestEvent,
+} from './helpers/cleanup';
 
 /**
- * Participantes del Admin contra la API real (backend en localhost:3000, ver README).
+ * Participantes de un evento (Admin) contra la API real (backend en localhost:3000, ver README).
  * Las credenciales del admin de desarrollo NO van en el código: se leen de E2E_ADMIN_USERNAME y
- * E2E_ADMIN_PASSWORD (las del .env del backend). Cada prueba usa identidades y nombres aleatorios
- * (únicos por corrida) y borra al terminar lo que creó.
+ * E2E_ADMIN_PASSWORD (las del .env del backend). Cada prueba crea su propio evento por API (con un
+ * nombre aleatorio) y, al terminar, aunque falle, quita de su lista a los participantes y lo borra.
+ * Las personas no tienen endpoint de borrado: las identidades aleatorias quedan en la base.
  *
  * El backend procesa una importación a la vez: la prueba de importar corre solo en escritorio
  * (los dos proyectos corren en paralelo y chocarían en el 409 "Importación en curso").
@@ -25,7 +31,7 @@ function withDashes(digits: string): string {
   return `${digits.slice(0, 4)}-${digits.slice(4, 8)}-${digits.slice(8)}`;
 }
 
-/** Palabra de 8 letras al azar (los nombres de contacto no llevan números en los datos de prueba). */
+/** Palabra de 8 letras al azar (los nombres de persona no llevan números en los datos de prueba). */
 function randomWord(): string {
   const letters = 'abcdefghijklmnopqrstuvwxyz';
   let word = '';
@@ -33,22 +39,29 @@ function randomWord(): string {
   return word.charAt(0).toUpperCase() + word.slice(1);
 }
 
-async function loginAndOpenContacts(page: Page): Promise<void> {
+/** Evento de prueba de esta corrida: una fecha lejana para que no sea el "próximo más cercano". */
+async function newEvent(isMobile: boolean): Promise<TestEvent> {
+  const day = isMobile ? '17' : '18';
+  return createEventByApi(`Evento prueba ${randomWord()}`, `2031-03-${day}`);
+}
+
+async function loginAndOpen(page: Page, evento: TestEvent): Promise<void> {
   expect(
     username && password,
     'Faltan E2E_ADMIN_USERNAME y E2E_ADMIN_PASSWORD (el admin de desarrollo del .env del backend)',
   ).toBeTruthy();
-  await page.goto('/admin/participantes');
+  await page.goto(`/admin/participantes?evento=${evento.id}`);
   await expect(page).toHaveURL(/\/admin\/login/);
   await page.getByLabel('Usuario', { exact: true }).fill(username);
   await page.getByLabel('Contraseña', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Iniciar sesión' }).click();
-  await expect(page).toHaveURL(/\/admin\/participantes$/);
+  await expect(page).toHaveURL(new RegExp(`/admin/participantes\\?evento=${evento.id}`));
   await expect(page.getByRole('heading', { level: 1, name: 'Participantes' })).toBeVisible();
+  await expect(page.getByLabel('Evento', { exact: true })).toHaveValue(evento.id);
 }
 
 async function searchFor(page: Page, text: string): Promise<void> {
-  await page.getByLabel('Buscar por nombre o identidad').fill(text);
+  await page.getByLabel('Buscar por nombre, identidad o boleto').fill(text);
   // Un texto de solo dígitos queda entre comillas en la URL (el router la lee como JSON).
   await expect(page).toHaveURL(
     (url) => url.searchParams.get('buscar')?.replace(/^"|"$/g, '') === text,
@@ -60,71 +73,100 @@ async function openActions(page: Page, name: string, action: string): Promise<vo
   await page.getByRole('menuitem', { name: action }).click();
 }
 
-async function deleteContact(page: Page, name: string): Promise<void> {
-  await openActions(page, name, 'Eliminar');
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Eliminar' }).click();
-  await expect(page.getByText(name, { exact: true })).toHaveCount(0);
-}
-
-test('participantes: agregar, buscar, editar, desactivar, reactivar y eliminar', async ({
+test('participantes: agregar, buscar, editar, pasar lista, excluir e incluir y quitar de la lista', async ({
   page,
+  isMobile,
 }) => {
+  const evento = await newEvent(isMobile);
   const identidad = randomIdentidad();
   const name = `Prueba ${randomWord()}`;
   const edited = `${name} Editado`;
   try {
-    await loginAndOpenContacts(page);
+    await loginAndOpen(page, evento);
 
-    // Alta: el formulario en línea (con la máscara) y el aviso.
-    const alta = page
-      .getByRole('button', { name: 'Agregar participante' })
-      .locator('xpath=ancestor::form');
-    await alta.getByLabel('Nombre').fill(name);
-    await alta.getByLabel('Identidad').fill(identidad);
-    await expect(alta.getByLabel('Identidad')).toHaveValue(withDashes(identidad));
-    await alta.getByRole('button', { name: 'Agregar participante' }).click();
+    // Un evento nuevo no tiene a nadie en su lista.
+    await expect(
+      page.getByText('Todavía nadie en la lista. Agregá participantes o importá una lista.'),
+    ).toBeVisible();
+
+    // Alta: el modal con la máscara de la identidad; el primero tiene el boleto #001.
+    await page.getByRole('button', { name: 'Agregar participante' }).click();
+    const modal = page.getByRole('dialog', { name: 'Agregar participante' });
+    await modal.getByLabel('Nombre').fill(name);
+    await modal.getByLabel('Identidad').fill(identidad);
+    await expect(modal.getByLabel('Identidad')).toHaveValue(withDashes(identidad));
+    await modal.getByRole('button', { name: 'Agregar participante' }).click();
     await expect(page.getByText('Participante agregado').first()).toBeVisible();
-    await expect(alta.getByLabel('Nombre')).toHaveValue('');
+    await expect(modal).toHaveCount(0);
+    await expect(page.getByText(name, { exact: true })).toBeVisible();
+    await expect(page.getByText('#001')).toBeVisible();
+    await expect(page.getByLabel('Resumen de asistencia')).toContainText('0 de 1 llegaron');
 
-    // La misma identidad otra vez: 409 en el campo.
-    await alta.getByLabel('Nombre').fill('Otra Persona');
-    await alta.getByLabel('Identidad').fill(identidad);
-    await alta.getByRole('button', { name: 'Agregar participante' }).click();
-    await expect(alta.getByText(`Ya hay un contacto con esa identidad: ${name}.`)).toBeVisible();
+    // La misma identidad otra vez: 409 "Ya está en la lista" en el campo.
+    await page.getByRole('button', { name: 'Agregar participante' }).click();
+    await modal.getByLabel('Nombre').fill('Otra Persona');
+    await modal.getByLabel('Identidad').fill(identidad);
+    await modal.getByRole('button', { name: 'Agregar participante' }).click();
+    await expect(modal.getByText(`${name} ya tiene el boleto #001 en este evento.`)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(modal).toHaveCount(0);
 
-    // Búsqueda (con debounce): queda en la URL y encuentra el contacto, también por la identidad parcial.
+    // Búsqueda (con debounce): por nombre, por identidad parcial y por boleto.
     await searchFor(page, name);
     await expect(page.getByText(name, { exact: true })).toBeVisible();
-    await expect(page.getByText(withDashes(identidad))).toBeVisible();
     await searchFor(page, identidad.slice(0, 9));
     await expect(page.getByText(name, { exact: true })).toBeVisible();
-    await searchFor(page, name);
+    await searchFor(page, '1');
+    await expect(page.getByText(name, { exact: true })).toBeVisible();
+    await searchFor(page, 'zzzzzz');
+    await expect(page.getByText('Nadie coincide con la búsqueda.')).toBeVisible();
+    await page.getByLabel('Buscar por nombre, identidad o boleto').fill('');
+    await expect(page.getByText(name, { exact: true })).toBeVisible();
 
     // Editar.
     await openActions(page, name, 'Editar');
-    const dialog = page.getByRole('dialog');
-    await dialog.getByLabel('Nombre').fill(edited);
-    await dialog.getByRole('button', { name: 'Guardar' }).click();
+    const edit = page.getByRole('dialog', { name: 'Editar participante' });
+    await edit.getByLabel('Nombre').fill(edited);
+    await edit.getByRole('button', { name: 'Guardar' }).click();
     await expect(page.getByText('Participante actualizado').first()).toBeVisible();
     await expect(page.getByText(edited, { exact: true })).toBeVisible();
 
-    // Desactivar (directo) y reactivar (sin confirmación: no ganó ningún premio).
-    await page.getByRole('switch', { name: `Desactivar a ${edited}` }).click();
-    await expect(page.getByText('Participante desactivado').first()).toBeVisible();
-    await expect(page.getByText('Desactivado manualmente').first()).toBeVisible();
-    await page.getByRole('switch', { name: `Activar a ${edited}` }).click();
-    await expect(page.getByText('Participante reactivado').first()).toBeVisible();
-    await expect(page.getByRole('switch', { name: `Desactivar a ${edited}` })).toBeChecked();
-    await expect(page.getByText('Desactivado manualmente')).toHaveCount(0);
+    // Pasar lista: marcar presente (y el resumen) y deshacer.
+    await page.getByRole('button', { name: `Marcar presente a ${edited}` }).click();
+    await expect(page.getByText('Marcado como presente').first()).toBeVisible();
+    await expect(page.getByText(/^Presente · \d{1,2}:\d{2}/)).toBeVisible();
+    await expect(page.getByLabel('Resumen de asistencia')).toContainText('1 de 1 llegaron');
+    await page.getByRole('button', { name: `Deshacer presente de ${edited}` }).click();
+    await expect(page.getByLabel('Resumen de asistencia')).toContainText('0 de 1 llegaron');
+    await expect(page.getByRole('button', { name: `Marcar presente a ${edited}` })).toBeVisible();
 
-    // Eliminar: pide confirmación.
-    await openActions(page, edited, 'Eliminar');
-    await expect(page.getByRole('alertdialog')).toContainText(`¿Eliminar a ${edited}?`);
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Eliminar' }).click();
-    await expect(page.getByText('Participante eliminado').first()).toBeVisible();
+    // Excluir del sorteo con motivo (obligatorio) e incluir de nuevo.
+    await page.getByRole('switch', { name: `Excluir a ${edited} del sorteo` }).click();
+    const exclude = page.getByRole('dialog', { name: 'Excluir del sorteo' });
+    await exclude.getByRole('button', { name: 'Excluir' }).click();
+    await expect(exclude.getByText('Escribí el motivo (3 a 200 caracteres).')).toBeVisible();
+    await exclude.getByLabel('Motivo').fill('Es parte del comité');
+    await exclude.getByRole('button', { name: 'Excluir' }).click();
+    await expect(page.getByText('Excluido del sorteo').first()).toBeVisible();
+    await expect(page.getByText(/Es parte del comité · /)).toBeVisible();
+    await page.getByRole('switch', { name: `Incluir a ${edited} en el sorteo` }).click();
+    await expect(page.getByText('Incluido en el sorteo').first()).toBeVisible();
+    await expect(page.getByText(/Es parte del comité/)).toHaveCount(0);
+
+    // Quitar de la lista: pide confirmación y el boleto no se reutiliza.
+    await openActions(page, edited, 'Quitar de la lista');
+    const confirm = page.getByRole('alertdialog');
+    await expect(confirm).toContainText(
+      `Se quita a ${edited} de la lista de este evento. Su boleto #001 no se vuelve a usar.`,
+    );
+    await confirm.getByRole('button', { name: 'Quitar de la lista' }).click();
+    await expect(page.getByText('Participante quitado de la lista').first()).toBeVisible();
     await expect(page.getByText(edited, { exact: true })).toHaveCount(0);
+    await expect(page.getByLabel('Resumen de asistencia')).toContainText(
+      'Todavía nadie en la lista.',
+    );
   } finally {
-    await deleteContactsByIdentidad([identidad]);
+    await deleteEventWithParticipants(evento.id);
   }
 });
 
@@ -134,6 +176,7 @@ test('participantes: importar un CSV con una fila inválida y una repetida', asy
 }) => {
   test.skip(isMobile, 'El backend procesa una importación a la vez: solo en escritorio.');
 
+  const evento = await newEvent(isMobile);
   const first = { name: `Importado ${randomWord()}`, identidad: randomIdentidad() };
   const second = { name: `Importado ${randomWord()}`, identidad: randomIdentidad() };
   const csv = [
@@ -144,10 +187,10 @@ test('participantes: importar un CSV con una fila inválida y una repetida', asy
     `${first.name} Repetido,${first.identidad}`,
   ].join('\n');
   try {
-    await loginAndOpenContacts(page);
+    await loginAndOpen(page, evento);
 
     await page.getByRole('button', { name: 'Importar' }).click();
-    const dialog = page.getByRole('dialog');
+    const dialog = page.getByRole('dialog', { name: `Importar a ${evento.name}` });
     await expect(dialog.getByRole('button', { name: /Descargar plantilla/ })).toBeVisible();
     await dialog.getByLabel(/Archivo/).setInputFiles({
       name: 'lista.csv',
@@ -157,7 +200,7 @@ test('participantes: importar un CSV con una fila inválida y una repetida', asy
     await dialog.getByRole('button', { name: 'Importar' }).click();
 
     // El resultado: 2 agregados y 2 avisos (fila 3 inválida, fila 5 repetida de la 2).
-    await expect(dialog.getByText('Se agregaron 2 contactos. 2 filas se saltearon.')).toBeVisible({
+    await expect(dialog.getByText('Se agregaron 2 participantes a la lista.')).toBeVisible({
       timeout: 30_000,
     });
     await expect(dialog.getByText('Identidad inválida')).toBeVisible();
@@ -166,15 +209,47 @@ test('participantes: importar un CSV con una fila inválida y una repetida', asy
     await dialog.getByRole('button', { name: 'Listo' }).click();
     await expect(dialog).toHaveCount(0);
 
-    // Los importados se encuentran con la búsqueda (y se borran al terminar).
-    await searchFor(page, first.name);
-    await expect(page.getByText(first.name, { exact: true })).toBeVisible();
-    await deleteContact(page, first.name);
+    // Los dos entraron con boletos consecutivos, en el orden del archivo.
+    const rows = page.getByRole('row');
+    await expect(rows.filter({ hasText: first.name })).toContainText('#001');
+    await expect(rows.filter({ hasText: second.name })).toContainText('#002');
+    await expect(page.getByLabel('Resumen de asistencia')).toContainText('0 de 2 llegaron');
 
-    await searchFor(page, second.name);
-    await expect(page.getByText(second.name, { exact: true })).toBeVisible();
-    await deleteContact(page, second.name);
+    // Pasar lista al segundo.
+    await page.getByRole('button', { name: `Marcar presente a ${second.name}` }).click();
+    await expect(page.getByLabel('Resumen de asistencia')).toContainText('1 de 2 llegaron');
   } finally {
-    await deleteContactsByIdentidad([first.identidad, second.identidad]);
+    await deleteEventWithParticipants(evento.id);
+  }
+});
+
+test('participantes: en el celular, "Marcar presente" con el pulgar', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'Es el caso del celular en la puerta.');
+
+  const evento = await newEvent(isMobile);
+  const name = `Puerta ${randomWord()}`;
+  try {
+    await addParticipantByApi(evento.id, name, randomIdentidad());
+    await loginAndOpen(page, evento);
+
+    // Tarjetas (no tabla): el boleto grande y el botón de asistencia a lo ancho, de 44 px o más.
+    await expect(page.getByRole('table')).toHaveCount(0);
+    const card = page.getByRole('listitem').filter({ hasText: name });
+    await expect(card.getByText('#001')).toBeVisible();
+    const button = card.getByRole('button', { name: `Marcar presente a ${name}` });
+    const box = await button.boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    expect(box?.width ?? 0).toBeGreaterThan(250);
+
+    await button.tap();
+    await expect(card.getByText(/^Presente · \d{1,2}:\d{2}/)).toBeVisible();
+    await expect(page.getByLabel('Resumen de asistencia')).toContainText('1 de 1 llegaron');
+    const undo = card.getByRole('button', { name: `Deshacer presente de ${name}` });
+    expect((await undo.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  } finally {
+    await deleteEventWithParticipants(evento.id);
   }
 });

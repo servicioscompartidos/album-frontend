@@ -60,3 +60,15 @@ export function dateBlockParts(eventDate: string, today: string = todayIso()): D
     year: year === today.slice(0, 4) ? null : year,
   };
 }
+
+/**
+ * Evento que se abre por defecto en la lista de participantes: el próximo más cercano o, si no hay
+ * próximos, el anterior más reciente. `undefined` si no hay eventos.
+ */
+export function pickDefaultEvent(
+  eventos: Evento[],
+  today: string = todayIso(),
+): Evento | undefined {
+  const { proximos, anteriores } = splitEvents(eventos, today);
+  return proximos[0] ?? anteriores[0];
+}

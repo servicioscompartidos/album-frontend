@@ -6,11 +6,11 @@ import {
   MISSING_COLUMNS_MESSAGE,
   normalizeHeader,
   parseCsvRows,
-  readContactsFile,
+  readParticipantsFile,
   sheetRowsToFilas,
   TOO_MANY_ROWS_MESSAGE,
   UNSUPPORTED_FILE_MESSAGE,
-} from '@/lib/contacts-file';
+} from '@/lib/participants-file';
 
 describe('sheetRowsToFilas', () => {
   it('busca Nombre e Identidad en cualquier orden, con otras columnas que se ignoran', () => {
@@ -97,7 +97,7 @@ describe('CSV', () => {
     ]);
   });
 
-  it('readContactsFile lee un .csv con BOM y punto y coma', async () => {
+  it('readParticipantsFile lee un .csv con BOM y punto y coma', async () => {
     const file = new File(
       ['\uFEFFNombre;Identidad\r\nAna Torres;0801-1990-01234\r\n\r\n'],
       'lista.csv',
@@ -105,32 +105,32 @@ describe('CSV', () => {
         type: 'text/csv',
       },
     );
-    expect(await readContactsFile(file)).toEqual([
+    expect(await readParticipantsFile(file)).toEqual([
       { fila: 2, name: 'Ana Torres', identidad: '0801-1990-01234' },
     ]);
   });
 
-  it('readContactsFile lee un CSV en Windows-1252 (el "CSV" de Excel en español)', async () => {
+  it('readParticipantsFile lee un CSV en Windows-1252 (el "CSV" de Excel en español)', async () => {
     const bytes = Uint8Array.from([
       ...'Nombre;Identidad\nJos'.split('').map((char) => char.charCodeAt(0)),
       0xe9, // é en Windows-1252
       ...' Ramírez;0801'.split('').map((char) => (char === 'í' ? 0xed : char.charCodeAt(0))),
     ]);
-    const [fila] = await readContactsFile(new File([bytes], 'lista.csv'));
+    const [fila] = await readParticipantsFile(new File([bytes], 'lista.csv'));
     expect(fila?.name).toBe('José Ramírez');
   });
 
   it('rechaza otros tipos y los archivos de más de 10 MB', async () => {
-    await expect(readContactsFile(new File(['x'], 'lista.pdf'))).rejects.toThrow(
+    await expect(readParticipantsFile(new File(['x'], 'lista.pdf'))).rejects.toThrow(
       UNSUPPORTED_FILE_MESSAGE,
     );
     const big = new File(['x'], 'lista.csv');
     Object.defineProperty(big, 'size', { value: 10 * 1024 * 1024 + 1 });
-    await expect(readContactsFile(big)).rejects.toThrow('10 MB');
+    await expect(readParticipantsFile(big)).rejects.toThrow('10 MB');
   });
 
   it('un CSV sin las columnas da el error del diálogo', async () => {
-    await expect(readContactsFile(new File(['A,B\n1,2'], 'x.csv'))).rejects.toThrow(
+    await expect(readParticipantsFile(new File(['A,B\n1,2'], 'x.csv'))).rejects.toThrow(
       MISSING_COLUMNS_MESSAGE,
     );
   });

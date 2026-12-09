@@ -6,17 +6,19 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { ResponsiveModal } from '@/components/ui/responsive-modal';
-import { buildTemplateCsv, buildWarningsCsv, downloadTextFile } from '@/lib/contacts-file';
+import { buildTemplateCsv, buildWarningsCsv, downloadTextFile } from '@/lib/participants-file';
 import { formatNumber } from '@/lib/format';
-import { runContactImport } from '@/mutation/contacts/contact-import';
-import { contactKeys } from '@/queries/contacts/contacts.queries';
+import { runParticipantImport } from '@/mutation/participants/participant-import';
+import { participantKeys } from '@/queries/participants/participants.queries';
 import {
   importButtonLabel,
   isImportBusy,
+  phaseEventId,
   runningPercent,
-  useContactImportStore,
+  useParticipantImportStore,
   type ImportPhase,
-} from '@/store/contact-import.store';
+} from '@/store/participant-import.store';
+import type { Evento } from '@/types/events/events.type';
 
 function StageProgress({ label, value }: { label: string; value: number | null }) {
   return (
@@ -34,16 +36,16 @@ function StageProgress({ label, value }: { label: string; value: number | null }
 function ResultSummary({ phase }: { phase: Extract<ImportPhase, { kind: 'done' }> }) {
   const { importacion, warnings, message } = phase;
   const avisosOmitidos = importacion.avisosOmitidos;
-  const skipped = importacion.invalidas + importacion.repetidas;
 
   return (
     <div className="flex flex-col gap-4">
       <p className="font-bold">{message}</p>
-      <dl className="grid grid-cols-3 gap-2 text-center">
+      <dl className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
         {[
-          ['Agregados', importacion.creadas],
-          ['Ya existían', importacion.yaExistian],
-          ['Salteadas', skipped],
+          ['Agregados', importacion.agregados],
+          ['Ya estaban en la lista', importacion.yaEnLista],
+          ['Inválidas', importacion.invalidas],
+          ['Repetidas', importacion.repetidas],
         ].map(([label, value]) => (
           <div key={label} className="rounded-lg border bg-card p-3">
             <dd className="text-xl font-black text-brand">{formatNumber(Number(value))}</dd>
@@ -92,7 +94,7 @@ function ResultSummary({ phase }: { phase: Extract<ImportPhase, { kind: 'done' }
   );
 }
 
-function PickFile({ phase }: { phase: ImportPhase }) {
+function PickFile({ phase, eventoId }: { phase: ImportPhase; eventoId: string }) {
   const [file, setFile] = useState<File | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const failure = phase.kind === 'error' ? phase : null;
@@ -103,7 +105,7 @@ function PickFile({ phase }: { phase: ImportPhase }) {
       className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
-        if (file) void runContactImport(file);
+        if (file) void runParticipantImport(eventoId, file);
       }}
     >
       {(failure || gone) && (
@@ -160,38 +162,53 @@ function PickFile({ phase }: { phase: ImportPhase }) {
 }
 
 /**
- * Importar contactos desde Excel o CSV. El diálogo se puede cerrar mientras importa: la
- * importación sigue en el servidor y el estado queda en `useContactImportStore`.
+ * Importar la lista de un evento desde Excel o CSV. El diálogo se puede cerrar mientras importa: la
+ * importación sigue en el servidor y el estado queda en `useParticipantImportStore`. El backend
+ * procesa una a la vez: si la que está en curso es de otro evento, el diálogo lo dice y muestra su
+ * barra.
  */
 export function ImportDialog({
   open,
   onOpenChange,
+  evento,
+  eventos,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  evento: Evento;
+  eventos: Evento[];
 }) {
   const queryClient = useQueryClient();
-  const phase = useContactImportStore((state) => state.phase);
-  const reset = useContactImportStore((state) => state.reset);
+  const phase = useParticipantImportStore((state) => state.phase);
+  const reset = useParticipantImportStore((state) => state.reset);
 
   // Cerrar con el resultado a la vista equivale a "Listo": libera el diálogo y refresca la lista.
   const finish = () => {
     if (phase.kind === 'done' || phase.kind === 'failed' || phase.kind === 'gone') {
-      void queryClient.invalidateQueries({ queryKey: contactKeys.all });
+      const importedId = phaseEventId(phase) ?? evento.id;
+      void queryClient.invalidateQueries({ queryKey: participantKeys.event(importedId) });
       reset();
     }
     onOpenChange(false);
   };
 
+  const phaseEventoId = phaseEventId(phase);
+  const other = phaseEventoId !== null && phaseEventoId !== evento.id;
+  const otherName = other
+    ? (eventos.find((item) => item.id === phaseEventoId)?.name ?? 'otro evento')
+    : null;
+  const unknownOther = phase.kind === 'running' && phase.eventoId === null;
+  const otherLabel = otherName ?? (unknownOther ? 'otro evento' : null);
+
   return (
     <ResponsiveModal
       open={open}
       onOpenChange={(next) => (next ? onOpenChange(true) : finish())}
-      title="Importar participantes"
+      title={`Importar a ${evento.name}`}
       description="Subí una lista en Excel o CSV con las columnas Nombre e Identidad."
     >
       {(phase.kind === 'idle' || phase.kind === 'error' || phase.kind === 'gone') && (
-        <PickFile phase={phase} />
+        <PickFile phase={phase} eventoId={evento.id} />
       )}
       {phase.kind === 'reading' && <StageProgress label="Leyendo el archivo…" value={null} />}
       {phase.kind === 'uploading' && (
@@ -199,6 +216,15 @@ export function ImportDialog({
       )}
       {phase.kind === 'running' && (
         <div className="flex flex-col gap-4">
+          {otherLabel && (
+            <Alert>
+              <CircleAlert />
+              <AlertTitle>Importación en curso</AlertTitle>
+              <AlertDescription>
+                Hay una importación en curso en {otherLabel}. Esperá a que termine.
+              </AlertDescription>
+            </Alert>
+          )}
           <StageProgress
             label={
               phase.total > 0
@@ -214,6 +240,11 @@ export function ImportDialog({
       )}
       {phase.kind === 'done' && (
         <div className="flex flex-col gap-4">
+          {otherName && (
+            <p className="text-sm text-muted-foreground">
+              Resultado de la importación en {otherName}.
+            </p>
+          )}
           <ResultSummary phase={phase} />
           <Button onClick={finish}>Listo</Button>
         </div>
@@ -234,7 +265,7 @@ export function ImportDialog({
 
 /** Botón "Importar" del encabezado: muestra el avance mientras importa. */
 export function ImportButton({ onClick }: { onClick: () => void }) {
-  const phase = useContactImportStore((state) => state.phase);
+  const phase = useParticipantImportStore((state) => state.phase);
   const busy = isImportBusy(phase);
 
   return (

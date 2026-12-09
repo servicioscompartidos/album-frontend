@@ -1,10 +1,13 @@
 import { request, type APIRequestContext } from '@playwright/test';
 
 /**
- * Limpieza por API de lo que crean las pruebas e2e (se llama desde `finally`, aunque la prueba
- * falle). Solo borra lo que la prueba creó (por identidad o por nombre aleatorio): los datos que ya
- * están en la base de desarrollo no se tocan. Si faltan las credenciales o algo falla, no lanza:
- * limpiar nunca tapa el resultado de la prueba.
+ * Preparación y limpieza por API de lo que crean las pruebas e2e (la limpieza se llama desde
+ * `finally`, aunque la prueba falle). Solo toca lo que la prueba creó (el evento por su id): los
+ * datos que ya están en la base de desarrollo no se tocan. Si faltan las credenciales o algo falla,
+ * la limpieza no lanza: limpiar nunca tapa el resultado de la prueba.
+ *
+ * Las personas (`contacts`) ya no tienen endpoint propio: lo que se puede borrar es la lista de un
+ * evento y el evento. Las personas que dejan las pruebas (identidades aleatorias) quedan en la base.
  */
 const BASE_URL = 'http://localhost:5173';
 
@@ -37,49 +40,67 @@ async function withAdmin(action: (api: APIRequestContext) => Promise<void>): Pro
   }
 }
 
-interface ContactRow {
+export interface TestEvent {
   id: string;
   name: string;
-  identidad: string;
 }
 
-async function deleteContactsMatching(
-  api: APIRequestContext,
-  search: string,
-  matches: (row: ContactRow) => boolean,
-): Promise<void> {
-  const response = await api.get('/api/contactos', { params: { buscar: search } });
-  if (!response.ok()) return;
-  const body = (await response.json()) as ApiEnvelope<{ contactos: ContactRow[] }>;
-  for (const row of body.data.contactos.filter(matches)) {
-    await api.delete(`/api/contactos/${row.id}`);
+/** Crea un evento por API (con la fecha `YYYY-MM-DD`). Lanza si no puede: la prueba no tiene sentido sin él. */
+export async function createEventByApi(name: string, eventDate: string): Promise<TestEvent> {
+  const api = await adminContext();
+  if (!api) throw new Error('Faltan E2E_ADMIN_USERNAME y E2E_ADMIN_PASSWORD (o el login falló).');
+  try {
+    const response = await api.post('/api/eventos', { data: { name, eventDate } });
+    if (!response.ok()) throw new Error(`No se pudo crear el evento: ${response.status()}`);
+    const body = (await response.json()) as ApiEnvelope<{ evento: { id: string } }>;
+    return { id: body.data.evento.id, name };
+  } finally {
+    await api.dispose();
   }
 }
 
-/** Borra los participantes con esas identidades (13 dígitos, con o sin guiones). */
-export async function deleteContactsByIdentidad(identidades: string[]): Promise<void> {
-  await withAdmin(async (api) => {
-    for (const identidad of identidades) {
-      const digits = identidad.replace(/\D/g, '');
-      await deleteContactsMatching(
-        api,
-        digits,
-        (row) => row.identidad.replace(/\D/g, '') === digits,
-      );
+/** Agrega un participante a la lista de un evento por API (para preparar una prueba). */
+export async function addParticipantByApi(
+  eventoId: string,
+  name: string,
+  identidad: string,
+): Promise<void> {
+  const api = await adminContext();
+  if (!api) throw new Error('Faltan E2E_ADMIN_USERNAME y E2E_ADMIN_PASSWORD (o el login falló).');
+  try {
+    const response = await api.post(`/api/eventos/${eventoId}/participantes`, {
+      data: { name, identidad },
+    });
+    if (!response.ok()) throw new Error(`No se pudo agregar al participante: ${response.status()}`);
+  } finally {
+    await api.dispose();
+  }
+}
+
+/** Quita de la lista a todos los participantes de un evento (por si la prueba falló a medias). */
+async function clearParticipants(api: APIRequestContext, eventoId: string): Promise<void> {
+  for (;;) {
+    const response = await api.get(`/api/eventos/${eventoId}/participantes`, {
+      params: { porPagina: 100 },
+    });
+    if (!response.ok()) return;
+    const body = (await response.json()) as ApiEnvelope<{ participantes: { id: string }[] }>;
+    if (body.data.participantes.length === 0) return;
+    for (const participante of body.data.participantes) {
+      await api.delete(`/api/eventos/${eventoId}/participantes/${participante.id}`);
     }
+  }
+}
+
+/** Limpia la lista del evento de prueba (participantes) y borra el evento. */
+export async function deleteEventWithParticipants(eventoId: string): Promise<void> {
+  await withAdmin(async (api) => {
+    await clearParticipants(api, eventoId);
+    await api.delete(`/api/eventos/${eventoId}`);
   });
 }
 
-/** Borra los participantes cuyo nombre empieza con alguno de esos prefijos (aleatorios de la prueba). */
-export async function deleteContactsByName(names: string[]): Promise<void> {
-  await withAdmin(async (api) => {
-    for (const name of names) {
-      await deleteContactsMatching(api, name, (row) => row.name.startsWith(name));
-    }
-  });
-}
-
-/** Borra los eventos con esos nombres exactos. */
+/** Borra los eventos con esos nombres exactos (los de las pruebas de eventos, sin participantes). */
 export async function deleteEventsByName(names: string[]): Promise<void> {
   await withAdmin(async (api) => {
     const response = await api.get('/api/eventos');

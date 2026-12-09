@@ -37,7 +37,7 @@ export function streamEvent<TSchema extends z.ZodType>(
 }
 
 export interface EventStreamOptions {
-  /** Ruta bajo `/api` (por ejemplo `/contactos/importaciones/abc/eventos`). */
+  /** Ruta bajo `/api` (por ejemplo `/participantes/importaciones/abc/eventos`). */
   path: string;
   /** Eventos por nombre. No uses `error`: es el evento de conexión de `EventSource`. */
   events: Record<string, StreamEvent>;

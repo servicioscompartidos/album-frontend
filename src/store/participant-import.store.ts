@@ -1,34 +1,37 @@
 import { create } from 'zustand';
 
-import type { ImportAviso, Importacion } from '@/types/contacts/contacts.type';
+import type { ImportAviso, Importacion } from '@/types/participants/event-participants.type';
 
 /**
- * Importación de contactos en curso. Vive en memoria (sin `persist`): el diálogo se puede cerrar
- * mientras el servidor procesa, y al volver a abrirlo se reengancha con este estado.
+ * Importación de participantes en curso (una a la vez en todo el servidor). Vive en memoria (sin
+ * `persist`): el diálogo se puede cerrar mientras el servidor procesa, y al volver a abrirlo se
+ * reengancha con este estado. Cada fase con una importación del servidor lleva el `eventoId` al que
+ * pertenece (`null` si todavía no se sabe: el 409 de otra pestaña no siempre lo trae).
  */
 export type ImportPhase =
   | { kind: 'idle' }
-  | { kind: 'reading' }
-  | { kind: 'uploading'; percent: number }
-  | { kind: 'running'; id: string; procesadas: number; total: number }
+  | { kind: 'reading'; eventoId: string }
+  | { kind: 'uploading'; eventoId: string; percent: number }
+  | { kind: 'running'; id: string; eventoId: string | null; procesadas: number; total: number }
   | {
       kind: 'done';
       id: string;
+      eventoId: string | null;
       message: string;
       importacion: Importacion;
       warnings: ImportAviso[];
     }
-  | { kind: 'failed'; id: string; title: string; message: string }
+  | { kind: 'failed'; id: string; eventoId: string | null; title: string; message: string }
   | { kind: 'gone'; message: string }
   | { kind: 'error'; title: string; message: string };
 
-interface ContactImportState {
+interface ParticipantImportState {
   phase: ImportPhase;
   setPhase: (phase: ImportPhase) => void;
   reset: () => void;
 }
 
-export const useContactImportStore = create<ContactImportState>()((set) => ({
+export const useParticipantImportStore = create<ParticipantImportState>()((set) => ({
   phase: { kind: 'idle' },
   setPhase: (phase) => set({ phase }),
   reset: () => set({ phase: { kind: 'idle' } }),
@@ -37,6 +40,20 @@ export const useContactImportStore = create<ContactImportState>()((set) => ({
 /** ¿Hay una importación en marcha (leyendo, subiendo o procesando)? */
 export function isImportBusy(phase: ImportPhase): boolean {
   return phase.kind === 'reading' || phase.kind === 'uploading' || phase.kind === 'running';
+}
+
+/** Evento al que pertenece la fase (si ya se sabe). */
+export function phaseEventId(phase: ImportPhase): string | null {
+  switch (phase.kind) {
+    case 'reading':
+    case 'uploading':
+    case 'running':
+    case 'done':
+    case 'failed':
+      return phase.eventoId;
+    default:
+      return null;
+  }
 }
 
 /** Porcentaje 0–100 de una importación procesando. */
