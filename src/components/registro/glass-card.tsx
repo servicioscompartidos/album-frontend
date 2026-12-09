@@ -15,26 +15,3 @@ export function GlassCard({ className, ...props }: ComponentProps<'div'>) {
     />
   );
 }
-
-/**
- * El isotipo oficial de UNO en su recuadro blanco con anillo. Es la imagen oficial: no se
- * redibuja ni se recolorea.
- */
-export function LogoUnoBadge({ className }: { className?: string }) {
-  return (
-    <div
-      className={cn(
-        'mx-auto flex size-20 items-center justify-center overflow-hidden rounded-2xl bg-white shadow-lg ring-4 ring-white/20',
-        className,
-      )}
-    >
-      <img
-        src="/images/registro/logo-uno-icono.jpg"
-        alt="UNO"
-        width={64}
-        height={64}
-        className="size-16 object-contain"
-      />
-    </div>
-  );
-}

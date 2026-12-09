@@ -2,7 +2,7 @@ import { Link, useMatchRoute } from '@tanstack/react-router';
 import { CalendarDays, CircleUserRound, Gift, LogOut, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-import { LogoPlaceholder } from '@/components/layout/logo-placeholder';
+import { LogoUnoBadge } from '@/components/brand/logo-uno';
 import {
   Sidebar,
   SidebarContent,
@@ -24,7 +24,7 @@ import { useAuthStore } from '@/store/auth.store';
 
 const NAV_ITEMS = [
   { to: '/admin/eventos', label: 'Eventos', icon: CalendarDays },
-  { to: '/admin/contactos', label: 'Contactos', icon: Users },
+  { to: '/admin/participantes', label: 'Participantes', icon: Users },
   { to: '/admin/rifas', label: 'Rifas', icon: Gift },
 ] as const;
 
@@ -99,7 +99,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
     <SidebarProvider className="min-h-[calc(100svh-var(--env-banner-h))]">
       <Sidebar>
         <SidebarHeader className="border-b border-sidebar-border px-4 py-4">
-          <LogoPlaceholder />
+          <LogoUnoBadge size="sm" />
         </SidebarHeader>
         <SidebarContent>
           <SidebarGroup>
@@ -119,7 +119,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
             aria-label="Abrir menú"
             className="size-11 text-brand-foreground hover:bg-brand-foreground/10 hover:text-brand-foreground"
           />
-          <LogoPlaceholder />
+          <LogoUnoBadge size="sm" />
         </header>
         <main className="w-full flex-1 px-4 py-6 md:px-8 md:py-8">{children}</main>
       </SidebarInset>

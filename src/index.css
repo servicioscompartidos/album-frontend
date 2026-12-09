@@ -47,15 +47,15 @@
   --input: var(--uno-borde-control);
   --ring: var(--uno-azul-acento);
 
-  /* Panel de admin: noche con acento azul-uno */
-  --sidebar: var(--uno-noche);
+  /* Panel de admin: azul UNO con ítem activo amarillo */
+  --sidebar: var(--uno-azul-uno);
   --sidebar-foreground: var(--uno-blanco);
   --sidebar-primary: var(--uno-amarillo);
   --sidebar-primary-foreground: var(--uno-azul-uno);
-  --sidebar-accent: var(--uno-azul-uno);
+  --sidebar-accent: var(--uno-azul-medio);
   --sidebar-accent-foreground: var(--uno-blanco);
-  --sidebar-border: var(--uno-azul-uno);
-  --sidebar-ring: var(--uno-azul-acento);
+  --sidebar-border: var(--uno-azul-medio);
+  --sidebar-ring: var(--uno-amarillo);
 
   /* Extras de la marca (header público, estados) */
   --brand: var(--uno-azul-uno);

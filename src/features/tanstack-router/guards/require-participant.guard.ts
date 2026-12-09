@@ -6,7 +6,7 @@ import { participantMeOptions } from '@/queries/participants/participants.querie
 import { hasParticipantRegistration, useParticipantStore } from '@/store/participant.store';
 
 /**
- * Guard de las páginas del evento (`/e/$slug`, `/e/$slug/*` y `/f/$photoId`), para su
+ * Guard de las páginas del evento (`/evento/$slug`, `/evento/$slug/*` y `/f/$photoId`), para su
  * `beforeLoad`: sin registro en el teléfono, manda al registro de la raíz con
  * `/?redirect=<página pedida>`; al registrarse vuelve a esa página.
  */

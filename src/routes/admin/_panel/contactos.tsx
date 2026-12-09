@@ -1,12 +1,11 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
-import { pageTitle } from '@/lib/page-title';
-import { ContactosPage } from '@/pages/contactos-page';
 import { contactosSearchSchema } from '@/schemas/contacts/contacts.schema';
 
-// La búsqueda (`buscar`), el filtro (`estado`) y la página (`pagina`) viven en la URL.
+// Ruta vieja: la pantalla pasó a `/admin/participantes`. Se conserva la búsqueda.
 export const Route = createFileRoute('/admin/_panel/contactos')({
   validateSearch: contactosSearchSchema,
-  head: () => pageTitle('Contactos'),
-  component: ContactosPage,
+  beforeLoad: ({ search }) => {
+    throw redirect({ to: '/admin/participantes', search, replace: true });
+  },
 });

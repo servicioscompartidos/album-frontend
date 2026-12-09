@@ -6,11 +6,11 @@ import { renderApp } from '@/test/render-app';
 
 describe('páginas del evento', () => {
   it.each([
-    ['/e/demo', '/e/demo'],
-    ['/e/demo/album', '/e/demo/album'],
-    ['/e/demo/boleto', '/e/demo/boleto'],
-    ['/e/demo/subir', '/e/demo/subir'],
-    ['/e/demo/presentacion', '/e/demo/presentacion'],
+    ['/evento/demo', '/evento/demo'],
+    ['/evento/demo/album', '/evento/demo/album'],
+    ['/evento/demo/boleto', '/evento/demo/boleto'],
+    ['/evento/demo/subir', '/evento/demo/subir'],
+    ['/evento/demo/presentacion', '/evento/demo/presentacion'],
     ['/f/abc123', '/f/abc123'],
   ])('sin registro, %s manda a /?redirect=…', async (path, redirect) => {
     const { router } = renderApp(path);
@@ -21,9 +21,9 @@ describe('páginas del evento', () => {
 
   it('con registro, la página pasa (sigue en "Próximamente")', async () => {
     registerPhone();
-    const { router } = renderApp('/e/demo/album');
+    const { router } = renderApp('/evento/demo/album');
     expect(await screen.findByRole('heading', { level: 1, name: 'Álbum' })).toBeInTheDocument();
     expect(screen.getByText('Próximamente')).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/e/demo/album');
+    expect(router.state.location.pathname).toBe('/evento/demo/album');
   });
 });

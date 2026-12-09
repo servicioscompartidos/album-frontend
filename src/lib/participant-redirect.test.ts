@@ -4,9 +4,9 @@ import { resolveParticipantRedirect } from '@/lib/participant-redirect';
 
 describe('resolveParticipantRedirect', () => {
   it.each([
-    ['/e/demo', '/e/demo'],
-    ['/e/demo/album', '/e/demo/album'],
-    ['/e/demo/subir?x=1', '/e/demo/subir?x=1'],
+    ['/evento/demo', '/evento/demo'],
+    ['/evento/demo/album', '/evento/demo/album'],
+    ['/evento/demo/subir?x=1', '/evento/demo/subir?x=1'],
     ['/f/abc123', '/f/abc123'],
   ])('acepta la página del evento %s', (redirect, expected) => {
     expect(resolveParticipantRedirect(redirect)).toBe(expected);
@@ -16,15 +16,17 @@ describe('resolveParticipantRedirect', () => {
     [undefined],
     [''],
     ['/'],
-    ['/e'],
-    ['/e/'],
+    ['/evento'],
+    ['/evento/'],
+    ['/e/demo/album'],
+    ['/e/demo'],
     ['/eventos'],
     ['/admin/eventos'],
-    ['https://otro.sitio/e/demo'],
-    ['//otro.sitio/e/demo'],
+    ['https://otro.sitio/evento/demo'],
+    ['//otro.sitio/evento/demo'],
     ['/\\otro.sitio'],
-    ['/e/demo\\..\\otro'],
-    ['/e/demo\n'],
+    ['/evento/demo\\..\\otro'],
+    ['/evento/demo\n'],
     ['javascript:alert(1)'],
   ])('ignora %s', (redirect) => {
     expect(resolveParticipantRedirect(redirect)).toBeNull();

@@ -83,3 +83,19 @@ export function getApiErrorInfo(error: unknown): ApiErrorInfo {
 export function getErrorStatus(error: unknown): number {
   return isAxiosError(error) ? (error.response?.status ?? 0) : 0;
 }
+
+/**
+ * Un request con `responseType: 'blob'` recibe también el cuerpo de un error como `Blob`. Lo lee
+ * de vuelta como JSON (el `ApiError`) para que `getApiErrorInfo` y el interceptor lo vean igual
+ * que cualquier otro error. Devuelve el mismo error.
+ */
+export async function readBlobError(error: unknown): Promise<unknown> {
+  if (isAxiosError(error) && error.response?.data instanceof Blob) {
+    try {
+      error.response.data = JSON.parse(await error.response.data.text()) as unknown;
+    } catch {
+      // No era JSON: queda como estaba.
+    }
+  }
+  return error;
+}

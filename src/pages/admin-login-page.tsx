@@ -4,7 +4,7 @@ import { CircleAlert, Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
-import { LogoPlaceholder } from '@/components/layout/logo-placeholder';
+import { LogoUnoBadge } from '@/components/brand/logo-uno';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -61,7 +61,7 @@ export function AdminLoginPage() {
 
   return (
     <main className="flex min-h-[calc(100svh-var(--env-banner-h))] flex-col items-center justify-center gap-8 bg-brand px-4 py-10 text-brand-foreground">
-      <LogoPlaceholder />
+      <LogoUnoBadge size="sm" />
       <Card className="w-full max-w-sm gap-5 py-6 text-card-foreground">
         <CardHeader className="px-5 sm:px-6">
           <h1 className="text-2xl font-black tracking-wide text-brand uppercase">Ingresar</h1>

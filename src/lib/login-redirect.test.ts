@@ -21,7 +21,7 @@ describe('resolveLoginRedirect', () => {
     ['/admin/eventos\n'],
     ['/\\otro.sitio'],
     ['/administracion'],
-    ['/e/fiesta/album'],
+    ['/evento/fiesta/album'],
     ['javascript:alert(1)'],
     ['/admin/login'],
     ['/admin/login?redirect=/admin/eventos'],

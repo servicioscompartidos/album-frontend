@@ -1,5 +1,5 @@
 import { ContactActions, type ContactActionHandlers } from '@/components/contactos/contact-actions';
-import { ContactStatusBadge } from '@/components/contactos/contact-status';
+import { ContactActiveSwitch } from '@/components/contactos/contact-active-switch';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
@@ -15,13 +15,22 @@ import { cn } from '@/lib/utils';
 import type { Contacto } from '@/types/contacts/contacts.type';
 
 interface ContactListProps extends ContactActionHandlers {
+  onToggle: (contacto: Contacto, active: boolean) => void;
+  /** Contacto con un cambio de estado en curso. */
+  pendingId: string | null;
   contactos: Contacto[];
   /** Mientras llega la página nueva se sigue viendo la anterior, atenuada. */
   isFetching: boolean;
 }
 
 /** Tabla en escritorio; en móvil, una tarjeta por contacto (mobile first). */
-export function ContactList({ contactos, isFetching, ...handlers }: ContactListProps) {
+export function ContactList({
+  contactos,
+  isFetching,
+  onToggle,
+  pendingId,
+  ...handlers
+}: ContactListProps) {
   const isMobile = useIsMobile();
 
   if (isMobile) {
@@ -38,9 +47,7 @@ export function ContactList({ contactos, isFetching, ...handlers }: ContactListP
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               <p className="truncate font-bold">{contacto.name}</p>
               <p className="text-sm tracking-wider text-muted-foreground">{contacto.identidad}</p>
-              <div className="flex flex-wrap items-center gap-2">
-                <ContactStatusBadge contacto={contacto} />
-              </div>
+              <ContactActiveSwitch contacto={contacto} onToggle={onToggle} pendingId={pendingId} />
               {contacto.status === 'desactivado' && (
                 <p className="text-sm text-muted-foreground">{contactReason(contacto)}</p>
               )}
@@ -59,7 +66,7 @@ export function ContactList({ contactos, isFetching, ...handlers }: ContactListP
           <TableRow>
             <TableHead className="px-4">Nombre</TableHead>
             <TableHead>Identidad</TableHead>
-            <TableHead>Estado</TableHead>
+            <TableHead>Activo</TableHead>
             <TableHead>Motivo</TableHead>
             <TableHead className="w-14">
               <span className="sr-only">Acciones</span>
@@ -75,7 +82,11 @@ export function ContactList({ contactos, isFetching, ...handlers }: ContactListP
               <TableCell className="px-4 py-3 font-bold">{contacto.name}</TableCell>
               <TableCell className="tracking-wider">{contacto.identidad}</TableCell>
               <TableCell>
-                <ContactStatusBadge contacto={contacto} />
+                <ContactActiveSwitch
+                  contacto={contacto}
+                  onToggle={onToggle}
+                  pendingId={pendingId}
+                />
               </TableCell>
               <TableCell className="whitespace-normal text-muted-foreground">
                 {contactReason(contacto)}

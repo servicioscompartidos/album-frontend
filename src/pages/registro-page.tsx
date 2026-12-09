@@ -4,7 +4,8 @@ import { ArrowRight, CircleAlert, IdCard, Info, User, type LucideIcon } from 'lu
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 
-import { GlassCard, LogoUnoBadge } from '@/components/registro/glass-card';
+import { LogoUnoBadge } from '@/components/brand/logo-uno';
+import { GlassCard } from '@/components/registro/glass-card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {

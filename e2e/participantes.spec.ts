@@ -36,13 +36,13 @@ async function loginAndOpenContacts(page: Page): Promise<void> {
     username && password,
     'Faltan E2E_ADMIN_USERNAME y E2E_ADMIN_PASSWORD (el admin de desarrollo del .env del backend)',
   ).toBeTruthy();
-  await page.goto('/admin/contactos');
+  await page.goto('/admin/participantes');
   await expect(page).toHaveURL(/\/admin\/login/);
   await page.getByLabel('Usuario', { exact: true }).fill(username);
   await page.getByLabel('Contraseña', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Iniciar sesión' }).click();
-  await expect(page).toHaveURL(/\/admin\/contactos$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Contactos' })).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/participantes$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Participantes' })).toBeVisible();
 }
 
 async function searchFor(page: Page, text: string): Promise<void> {
@@ -105,11 +105,12 @@ test('contactos: agregar, buscar, editar, desactivar, reactivar y eliminar', asy
   await expect(page.getByText(edited, { exact: true })).toBeVisible();
 
   // Desactivar (directo) y reactivar (sin confirmación: no ganó ningún premio).
-  await openActions(page, edited, 'Desactivar');
+  await page.getByRole('switch', { name: `Desactivar a ${edited}` }).click();
   await expect(page.getByText('Contacto desactivado').first()).toBeVisible();
   await expect(page.getByText('Desactivado manualmente').first()).toBeVisible();
-  await openActions(page, edited, 'Reactivar');
+  await page.getByRole('switch', { name: `Activar a ${edited}` }).click();
   await expect(page.getByText('Contacto reactivado').first()).toBeVisible();
+  await expect(page.getByRole('switch', { name: `Desactivar a ${edited}` })).toBeChecked();
   await expect(page.getByText('Desactivado manualmente')).toHaveCount(0);
 
   // Eliminar: pide confirmación.

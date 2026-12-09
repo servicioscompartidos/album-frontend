@@ -1,7 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Images } from 'lucide-react';
 
-import { GlassCard, LogoUnoBadge } from '@/components/registro/glass-card';
+import { LogoUnoBadge } from '@/components/brand/logo-uno';
+import { GlassCard } from '@/components/registro/glass-card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { firstName } from '@/lib/identidad';

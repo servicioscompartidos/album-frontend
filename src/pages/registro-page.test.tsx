@@ -197,14 +197,21 @@ describe('/ sin registro: formulario', () => {
   });
 
   it('con éxito vuelve al redirect de la URL (página del evento)', async () => {
-    const { router } = renderApp('/?redirect=%2Fe%2Fdemo%2Falbum');
+    const { router } = renderApp('/?redirect=%2Fevento%2Fdemo%2Falbum');
     await fillAndSubmit('Ana Torres', '0802199900001');
     expect(await screen.findByRole('heading', { level: 1, name: 'Álbum' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/e/demo/album');
+    expect(router.state.location.pathname).toBe('/evento/demo/album');
+  });
+
+  it('ignora el redirect a la ruta vieja /e/… y se queda en /', async () => {
+    const { router } = renderApp('/?redirect=%2Fe%2Fdemo%2Falbum');
+    await fillAndSubmit('Ana Torres', '0802199900001');
+    expect(await screen.findByText('Hola, Ana')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/');
   });
 
   it('ignora un redirect externo y se queda en / con el listado', async () => {
-    const { router } = renderApp('/?redirect=https%3A%2F%2Fotro.sitio%2Fe%2Fdemo');
+    const { router } = renderApp('/?redirect=https%3A%2F%2Fotro.sitio%2Fevento%2Fdemo');
     await fillAndSubmit('Ana Torres', '0802199900001');
     expect(await screen.findByRole('heading', { level: 1, name: 'Álbumes' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/');

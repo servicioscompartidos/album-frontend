@@ -88,11 +88,11 @@ test('registro en /: formulario, error, entrar, listado y recargar', async ({ pa
 });
 
 test('una página del evento sin registro lleva a / y, al registrarse, vuelve', async ({ page }) => {
-  await page.goto('/e/demo/album');
-  await expect(page).toHaveURL(/\/\?redirect=%2Fe%2Fdemo%2Falbum$/);
+  await page.goto('/evento/demo/album');
+  await expect(page).toHaveURL(/\/\?redirect=%2Fevento%2Fdemo%2Falbum$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Registro' })).toBeVisible();
 
   await register(page, 'Beto Prueba', randomIdentidad());
-  await expect(page).toHaveURL(/\/e\/demo\/album$/);
+  await expect(page).toHaveURL(/\/evento\/demo\/album$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Álbum' })).toBeVisible();
 });

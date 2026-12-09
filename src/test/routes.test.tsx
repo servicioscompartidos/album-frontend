@@ -25,13 +25,12 @@ describe('ruteo', () => {
   });
 
   it.each([
-    ['/e/fiesta-2026', 'Registro'],
-    ['/e/fiesta-2026/boleto', 'Boleto'],
-    ['/e/fiesta-2026/album', 'Álbum'],
-    ['/e/fiesta-2026/subir', 'Subir fotos'],
-    ['/e/fiesta-2026/presentacion', 'Presentación'],
+    ['/evento/fiesta-2026', 'Registro'],
+    ['/evento/fiesta-2026/boleto', 'Boleto'],
+    ['/evento/fiesta-2026/album', 'Álbum'],
+    ['/evento/fiesta-2026/subir', 'Subir fotos'],
+    ['/evento/fiesta-2026/presentacion', 'Presentación'],
     ['/f/abc123', 'Foto'],
-    ['/admin/eventos', 'Eventos'],
     ['/admin/eventos/7/fotos', 'Moderación de fotos'],
     ['/admin/rifas', 'Rifas'],
     ['/admin/rifas/3/bloques', 'Rifa: inventario y bloques'],

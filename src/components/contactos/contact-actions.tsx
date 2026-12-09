@@ -1,4 +1,4 @@
-import { MoreVertical, Pencil, Power, PowerOff, Trash2 } from 'lucide-react';
+import { MoreVertical, Pencil, Trash2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -12,17 +12,13 @@ import type { Contacto } from '@/types/contacts/contacts.type';
 
 export interface ContactActionHandlers {
   onEdit: (contacto: Contacto) => void;
-  onDeactivate: (contacto: Contacto) => void;
-  onReactivate: (contacto: Contacto) => void;
   onDelete: (contacto: Contacto) => void;
 }
 
-/** Menú de acciones de un contacto: Editar, Desactivar o Reactivar, Eliminar. */
+/** Menú de acciones de un contacto: Editar y Eliminar. */
 export function ContactActions({
   contacto,
   onEdit,
-  onDeactivate,
-  onReactivate,
   onDelete,
 }: ContactActionHandlers & { contacto: Contacto }) {
   return (
@@ -39,21 +35,6 @@ export function ContactActions({
         >
           <Pencil /> Editar
         </DropdownMenuItem>
-        {contacto.status === 'activo' ? (
-          <DropdownMenuItem
-            className="min-h-11 text-base md:min-h-8 md:text-sm"
-            onSelect={() => onDeactivate(contacto)}
-          >
-            <PowerOff /> Desactivar
-          </DropdownMenuItem>
-        ) : (
-          <DropdownMenuItem
-            className="min-h-11 text-base md:min-h-8 md:text-sm"
-            onSelect={() => onReactivate(contacto)}
-          >
-            <Power /> Reactivar
-          </DropdownMenuItem>
-        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem
           variant="destructive"

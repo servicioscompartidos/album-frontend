@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -14,12 +14,12 @@ import { useContactImportStore } from '@/store/contact-import.store';
 import { FakeEventSource } from '@/test/event-source';
 import { renderApp } from '@/test/render-app';
 
-const PATH = '/admin/contactos';
+const PATH = '/admin/participantes';
 
 async function openPage(path = PATH) {
   const result = renderApp(path);
   // La primera carga de la ruta (code splitting) puede tardar con la máquina ocupada.
-  await screen.findByRole('heading', { level: 1, name: 'Contactos' }, { timeout: 8000 });
+  await screen.findByRole('heading', { level: 1, name: 'Participantes' }, { timeout: 8000 });
   return result;
 }
 
@@ -27,12 +27,15 @@ function rowOf(name: string) {
   return within(screen.getByRole('table')).getByText(name).closest('tr') as HTMLElement;
 }
 
-describe('/admin/contactos', () => {
+describe('/admin/participantes', () => {
   beforeEach(() => {
     setMockSession(true);
     FakeEventSource.install();
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
 
   describe('lista', () => {
     it('muestra el resumen y la tabla con los datos del mock', async () => {
@@ -53,9 +56,11 @@ describe('/admin/contactos', () => {
       const headers = within(screen.getByRole('table'))
         .getAllByRole('columnheader')
         .map((header) => header.textContent);
-      expect(headers).toEqual(['Nombre', 'Identidad', 'Estado', 'Motivo', 'Acciones']);
+      expect(headers).toEqual(['Nombre', 'Identidad', 'Activo', 'Motivo', 'Acciones']);
 
-      expect(within(rowOf('Ana Pérez')).getByText('Ganó un premio')).toBeInTheDocument();
+      expect(
+        within(rowOf('Ana Pérez')).getByRole('switch', { name: 'Activar a Ana Pérez' }),
+      ).not.toBeChecked();
       expect(within(rowOf('Ana Pérez')).getByText(/Smart TV 55"/)).toBeInTheDocument();
       expect(within(rowOf('Beto Mejía')).getByText('Desactivado')).toBeInTheDocument();
       expect(within(rowOf('Ana Torres')).getByText('Activo')).toBeInTheDocument();
@@ -136,11 +141,16 @@ describe('/admin/contactos', () => {
       const { router } = await openPage(`${PATH}?pagina=2`);
       await screen.findByText('Página 2 de 3 · 125 contactos');
 
-      const user = userEvent.setup();
-      await user.click(screen.getByLabelText('Buscar por nombre o identidad'));
-      await user.paste('torres');
-      // Antes de los 300 ms la URL sigue igual.
+      // Timers falsos desde aquí: el debounce se prueba por tiempo simulado, no por el reloj real.
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      fireEvent.change(screen.getByLabelText('Buscar por nombre o identidad'), {
+        target: { value: 'torres' },
+      });
+      // A los 299 ms la URL sigue igual; a los 300 ms cambia.
+      act(() => vi.advanceTimersByTime(299));
       expect(router.state.location.search).toMatchObject({ pagina: 2 });
+      act(() => vi.advanceTimersByTime(1));
+      vi.useRealTimers(); // lo que sigue espera trabajo real (red simulada, render).
 
       await waitFor(() => expect(router.state.location.search).toMatchObject({ buscar: 'torres' }));
       // Página 1 = URL limpia (sin `pagina`).
@@ -241,25 +251,59 @@ describe('/admin/contactos', () => {
       return user;
     }
 
-    it('desactivar es directo y avisa', async () => {
+    it('el menú solo tiene Editar y Eliminar', async () => {
       await openPage();
-      const user = await openActions('Ana Torres');
-      await user.click(await screen.findByRole('menuitem', { name: /Desactivar/ }));
-      expect(await screen.findByText('Contacto desactivado')).toBeInTheDocument();
-      await waitFor(() =>
-        expect(within(rowOf('Ana Torres')).getByText('Desactivado')).toBeInTheDocument(),
-      );
+      await openActions('Ana Torres');
+      expect(await screen.findByRole('menuitem', { name: /Editar/ })).toBeInTheDocument();
+      expect(screen.getByRole('menuitem', { name: /Eliminar/ })).toBeInTheDocument();
+      expect(screen.queryByRole('menuitem', { name: /Desactivar/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('menuitem', { name: /Reactivar/ })).not.toBeInTheDocument();
     });
 
-    it('reactivar un contacto común es directo', async () => {
+    it('apagar el switch desactiva y avisa', async () => {
       await openPage();
-      const user = await openActions('Beto Mejía');
-      await user.click(await screen.findByRole('menuitem', { name: /Reactivar/ }));
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole('switch', { name: 'Desactivar a Ana Torres' }));
+      expect(await screen.findByText('Contacto desactivado')).toBeInTheDocument();
+      expect(await screen.findByRole('switch', { name: 'Activar a Ana Torres' })).not.toBeChecked();
+      expect(within(rowOf('Ana Torres')).getByText('Desactivado')).toBeInTheDocument();
+    });
+
+    it('si desactivar falla, el switch sigue encendido y se muestra el error', async () => {
+      server.use(
+        http.post('/api/contactos/:id/desactivar', () =>
+          HttpResponse.json(
+            {
+              statusCode: 403,
+              title: 'Sin permiso',
+              message: 'Falló todo.',
+              success: false,
+              data: null,
+            },
+            { status: 403 },
+          ),
+        ),
+      );
+      await openPage();
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole('switch', { name: 'Desactivar a Ana Torres' }));
+      expect(await screen.findByText('Sin permiso')).toBeInTheDocument();
+      expect(screen.getByText('Falló todo.')).toBeInTheDocument();
+      await waitFor(() =>
+        expect(screen.getByRole('switch', { name: 'Desactivar a Ana Torres' })).toBeEnabled(),
+      );
+      expect(screen.getByRole('switch', { name: 'Desactivar a Ana Torres' })).toBeChecked();
+    });
+
+    it('encender un contacto común reactiva directo', async () => {
+      await openPage();
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole('switch', { name: 'Activar a Beto Mejía' }));
       expect(await screen.findByText('Contacto reactivado')).toBeInTheDocument();
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     });
 
-    it('reactivar a un ganador pide confirmación con el motivo y manda confirmar: true', async () => {
+    it('encender a un ganador pide confirmación con el motivo y manda confirmar: true', async () => {
       let body: unknown;
       server.events.on('request:start', async ({ request }) => {
         if (request.url.endsWith(`${MOCK_PRIZE_CONTACT_ID}/reactivar`)) {
@@ -267,8 +311,8 @@ describe('/admin/contactos', () => {
         }
       });
       await openPage();
-      const user = await openActions('Ana Pérez');
-      await user.click(await screen.findByRole('menuitem', { name: /Reactivar/ }));
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole('switch', { name: 'Activar a Ana Pérez' }));
 
       const dialog = await screen.findByRole('alertdialog');
       expect(dialog).toHaveTextContent('Ana Pérez ganó Smart TV 55" · Bloque 1.');
@@ -277,8 +321,17 @@ describe('/admin/contactos', () => {
 
       await waitFor(() => expect(body).toEqual({ confirmar: true }));
       expect(await screen.findAllByText('Contacto reactivado')).not.toHaveLength(0);
-      expect(body).toEqual({ confirmar: true });
       server.events.removeAllListeners();
+    });
+
+    it('cancelar la confirmación de un ganador deja el switch apagado', async () => {
+      await openPage();
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole('switch', { name: 'Activar a Ana Pérez' }));
+      const dialog = await screen.findByRole('alertdialog');
+      await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+      expect(screen.getByRole('switch', { name: 'Activar a Ana Pérez' })).not.toBeChecked();
     });
 
     it('si la API pide confirmación aunque el contacto no figure como ganador, abre el mismo diálogo', async () => {
@@ -299,8 +352,8 @@ describe('/admin/contactos', () => {
         ),
       );
       await openPage();
-      const user = await openActions('Beto Mejía');
-      await user.click(await screen.findByRole('menuitem', { name: /Reactivar/ }));
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole('switch', { name: 'Activar a Beto Mejía' }));
       expect(await screen.findByRole('alertdialog')).toHaveTextContent('Si lo reactivás');
     });
 

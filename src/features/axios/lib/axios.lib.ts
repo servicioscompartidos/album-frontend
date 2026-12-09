@@ -1,7 +1,7 @@
 import Axios, { isAxiosError } from 'axios';
 
 import { API_BASE_URL, API_TIMEOUT } from '@/features/axios/constants/axios.constants';
-import { getApiErrorInfo } from '@/features/axios/helpers/api-error.helper';
+import { getApiErrorInfo, readBlobError } from '@/features/axios/helpers/api-error.helper';
 import { useModalUnauthorizedStore } from '@/store/modal-unauthorized.store';
 import { useParticipantStore } from '@/store/participant.store';
 
@@ -78,7 +78,9 @@ api.interceptors.request.use((config) => {
 //   la ruta `/` vuelve a mostrar el formulario.
 api.interceptors.response.use(
   (response) => response,
-  (error: unknown) => {
+  async (error: unknown) => {
+    // Un error de un request `blob` (el QR) trae su cuerpo JSON como Blob: se lee antes de decidir.
+    await readBlobError(error);
     if (isParticipantTokenRejected(error)) {
       useParticipantStore.getState().clear();
     } else if (isAdminSessionExpired(error)) {

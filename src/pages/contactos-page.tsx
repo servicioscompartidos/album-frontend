@@ -39,16 +39,16 @@ const FILTER_LABELS: Record<ContactosFilter, string> = {
 };
 
 /**
- * `/admin/contactos`: resumen, alta en línea, filtro y búsqueda (en la URL), tabla (tarjetas en
- * móvil) con paginación del servidor, acciones por contacto e importación de Excel o CSV.
+ * `/admin/participantes`: resumen, alta en línea, filtro y búsqueda (en la URL), tabla (tarjetas en
+ * móvil) con paginación del servidor, switch Activo por contacto, acciones (editar, eliminar) e importación de Excel o CSV.
  */
 export function ContactosPage() {
   const {
     buscar = '',
     estado = 'todos',
     pagina = 1,
-  } = useSearch({ from: '/admin/_panel/contactos' });
-  const navigate = useNavigate({ from: '/admin/contactos' });
+  } = useSearch({ from: '/admin/_panel/participantes' });
+  const navigate = useNavigate({ from: '/admin/participantes' });
 
   const query = useQuery(contactsListOptions({ buscar: buscar || undefined, estado, pagina }));
   const createContact = useCreateContactMutation();
@@ -103,23 +103,34 @@ export function ContactosPage() {
     });
   };
 
-  const handleReactivate = async (contacto: Contacto) => {
-    // A un ganador se le pide confirmación antes (con el motivo).
-    if (contacto.deactivationKind === 'premio') {
-      setReactivating(contacto);
-      return;
-    }
+  // Un solo cambio de estado a la vez por contacto: su switch queda deshabilitado mientras espera.
+  const [pendingId, setPendingId] = useState<string | null>(null);
+
+  const reactivateContact = async (contacto: Contacto) => {
+    setPendingId(contacto.id);
     try {
       await reactivate.mutateAsync({ id: contacto.id });
     } catch (error) {
       // Si la API igual pide confirmación, se abre el mismo diálogo.
       if (isReactivateConfirmationRequired(error)) setReactivating(contacto);
       else toastApiError(error);
+    } finally {
+      setPendingId(null);
     }
   };
 
-  const handleDeactivate = (contacto: Contacto) => {
-    deactivate.mutate(contacto.id);
+  const handleToggle = (contacto: Contacto, active: boolean) => {
+    if (!active) {
+      setPendingId(contacto.id);
+      deactivate.mutate(contacto.id, { onSettled: () => setPendingId(null) });
+      return;
+    }
+    // A un ganador se le pide confirmación antes (con el motivo); si cancela, queda apagado.
+    if (contacto.deactivationKind === 'premio') {
+      setReactivating(contacto);
+      return;
+    }
+    void reactivateContact(contacto);
   };
 
   const data = query.data;
@@ -156,8 +167,8 @@ export function ContactosPage() {
         contactos={contactos}
         isFetching={query.isFetching}
         onEdit={setEditing}
-        onDeactivate={handleDeactivate}
-        onReactivate={(contacto) => void handleReactivate(contacto)}
+        onToggle={handleToggle}
+        pendingId={pendingId}
         onDelete={setDeleting}
       />
     );
@@ -170,7 +181,7 @@ export function ContactosPage() {
           <p className="text-xs font-bold tracking-widest text-muted-foreground uppercase">
             Lista general
           </p>
-          <h1 className="text-2xl font-black tracking-wide uppercase md:text-3xl">Contactos</h1>
+          <h1 className="text-2xl font-black tracking-wide uppercase md:text-3xl">Participantes</h1>
         </div>
         <ImportButton onClick={() => setImportOpen(true)} />
       </div>
