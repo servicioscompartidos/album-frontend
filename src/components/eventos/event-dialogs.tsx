@@ -53,7 +53,7 @@ export function EventFormDialog({
       description={
         evento
           ? 'Cambiá los datos del evento.'
-          : 'Con el evento armás su lista de participantes y su QR.'
+          : 'El nombre y la fecha son obligatorios. El enlace se genera con el nombre.'
       }
     >
       <EventForm
@@ -210,7 +210,9 @@ export function DeleteEventDialog({
             {conflict ? conflict.title : `¿Eliminar «${evento?.name}»?`}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            {conflict ? conflict.message : 'Se borra el evento y su dirección deja de funcionar.'}
+            {conflict
+              ? conflict.message
+              : 'Se borra el evento, y su enlace y su QR dejan de funcionar.'}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

@@ -75,7 +75,7 @@ test('eventos: crear, ver en la lista, abrir el QR y descargar el PNG, editar la
   const again = page.getByRole('dialog', { name: 'Nuevo evento' });
   await again.getByLabel('Nombre').fill(`Otro ${word}`);
   await again.getByLabel('Fecha').fill('2027-03-11');
-  await again.getByLabel(/Dirección/).fill(slug);
+  await again.getByLabel(/Enlace/).fill(slug);
   await again.getByRole('button', { name: 'Crear evento' }).click();
   await expect(again.getByText('Ya hay un evento con esa dirección. Elegí otra.')).toBeVisible();
   await page.keyboard.press('Escape');

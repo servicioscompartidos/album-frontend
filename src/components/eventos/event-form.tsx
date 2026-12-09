@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { TriangleAlert } from 'lucide-react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
@@ -15,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { applyValidationErrors } from '@/features/axios/helpers/apply-validation-errors.helper';
 import { getApiErrorInfo } from '@/features/axios/helpers/api-error.helper';
+import { isPastDate } from '@/lib/event-date';
 import { sanitizeSlugInput, slugify } from '@/lib/event-slug';
 import { eventFormSchema } from '@/schemas/events/events.schema';
 import type {
@@ -26,7 +28,7 @@ import type {
 
 const EMPTY: EventFormValues = { name: '', eventDate: '', description: '', slug: '' };
 
-/** El 409 `Slug repetido` (`path: ['slug']`) se pone en el campo Dirección. */
+/** El 409 `Slug repetido` (`path: ['slug']`) se pone en el campo Enlace. */
 function applySlugConflict(
   error: unknown,
   setError: (name: 'slug', error: { type: string; message: string }) => void,
@@ -100,7 +102,11 @@ export function EventForm({
       : EMPTY,
   });
 
-  const [name, slug] = useWatch({ control: form.control, name: ['name', 'slug'] });
+  const [name, slug, eventDate] = useWatch({
+    control: form.control,
+    name: ['name', 'slug', 'eventDate'],
+  });
+  const datePassed = isPastDate(eventDate);
   const previewSlug = slug || slugify(name);
   const slugChanged = evento !== undefined && slug !== '' && slug !== evento.slug;
 
@@ -157,6 +163,15 @@ export function EventForm({
               <FormControl>
                 <Input {...field} type="date" className="h-11" />
               </FormControl>
+              {datePassed && (
+                <FormDescription
+                  role="note"
+                  className="flex items-start gap-2 rounded-md bg-muted px-3 py-2 font-medium text-foreground"
+                >
+                  <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  Esa fecha ya pasó. Revisá el año si el evento es próximo.
+                </FormDescription>
+              )}
               <FormMessage />
             </FormItem>
           )}
@@ -168,11 +183,7 @@ export function EventForm({
             <FormItem>
               <FormLabel>Descripción (opcional)</FormLabel>
               <FormControl>
-                <Textarea
-                  {...field}
-                  rows={3}
-                  placeholder="Lugar, hora, algo que quieras recordar"
-                />
+                <Textarea {...field} rows={3} placeholder="Ej.: Salón principal, 7:00 p. m." />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -183,7 +194,7 @@ export function EventForm({
           name="slug"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Dirección{evento ? '' : ' (opcional)'}</FormLabel>
+              <FormLabel>Enlace{evento ? '' : ' (opcional)'}</FormLabel>
               <FormControl>
                 <Input
                   {...field}
@@ -191,7 +202,7 @@ export function EventForm({
                   autoComplete="off"
                   autoCapitalize="none"
                   spellCheck={false}
-                  placeholder={evento ? undefined : 'Se genera con el nombre'}
+                  placeholder={evento ? undefined : 'Ej.: cena-2027'}
                   className="h-11"
                   onChange={(event) => field.onChange(sanitizeSlugInput(event.target.value))}
                 />
@@ -206,7 +217,7 @@ export function EventForm({
                   role="note"
                   className="rounded-md border border-error/40 bg-error/10 px-3 py-2 text-sm font-medium text-error"
                 >
-                  Si cambiás la dirección, los QR impresos dejan de funcionar.
+                  Si cambiás el enlace, los QR impresos dejan de funcionar.
                 </p>
               )}
               <FormMessage />

@@ -43,7 +43,7 @@ export function EventosPage() {
   } else if (eventos.length === 0) {
     content = (
       <p className="rounded-lg border bg-card px-4 py-10 text-center text-muted-foreground">
-        Todavía no hay eventos. Creá el primero para armar su lista de participantes.
+        Todavía no hay eventos. Tocá «Nuevo evento» para crear el primero.
       </p>
     );
   } else {

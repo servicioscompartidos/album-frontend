@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { toast } from 'sonner';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setMockSession } from '@/mocks/handlers/auth.handlers';
 import { server } from '@/mocks/node';
@@ -15,9 +15,7 @@ async function openPage(path = '/admin/eventos') {
 }
 
 function cardOf(name: string) {
-  return within(screen.getByRole('list', { name: 'Eventos' }))
-    .getByText(name)
-    .closest('li') as HTMLElement;
+  return screen.getByText(name).closest('li') as HTMLElement;
 }
 
 async function openAction(user: ReturnType<typeof userEvent.setup>, name: string, action: string) {
@@ -26,16 +24,45 @@ async function openAction(user: ReturnType<typeof userEvent.setup>, name: string
 }
 
 describe('/admin/eventos', () => {
-  it('lista los eventos del más reciente al más viejo con su fecha en español y su URL', async () => {
+  // "Hoy" fijo (solo `Date`; los timers siguen reales) para que próximos/anteriores no cambien.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 9, 12, 0, 0));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('separa Próximos y Anteriores, cada uno con su cantidad, y muestra la fecha en español y la URL', async () => {
     setMockSession(true);
     await openPage();
     expect(await screen.findByText('Fiesta de fin de año')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    const cards = within(screen.getByRole('list', { name: 'Eventos' })).getAllByRole('listitem');
-    expect(cards[0]).toHaveTextContent('Fiesta de fin de año');
-    expect(cards[1]).toHaveTextContent('Día de la familia UNO');
+    expect(screen.getByRole('heading', { level: 2, name: 'Próximos · 1' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Anteriores · 1' })).toBeInTheDocument();
+    const proximos = within(screen.getByRole('list', { name: 'Próximos' }));
+    expect(proximos.getByText('Fiesta de fin de año')).toBeInTheDocument();
+    const anteriores = within(screen.getByRole('list', { name: 'Anteriores' }));
+    expect(anteriores.getByText('Día de la familia UNO')).toBeInTheDocument();
     expect(cardOf('Fiesta de fin de año')).toHaveTextContent('20 de diciembre de 2026');
     expect(cardOf('Fiesta de fin de año')).toHaveTextContent('/evento/fiesta-de-fin-de-ano');
+  });
+
+  it('el enlace de la tarjeta es un link real que abre en otra pestaña', async () => {
+    setMockSession(true);
+    await openPage();
+    await screen.findByText('Fiesta de fin de año');
+    const link = within(cardOf('Fiesta de fin de año')).getByRole('link', {
+      name: 'Abrir Fiesta de fin de año en otra pestaña',
+    });
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(link).toHaveAttribute('href', expect.stringMatching(/\/evento\/fiesta-de-fin-de-ano$/));
+  });
+
+  it('sin descripción la tarjeta no muestra nada en su lugar', async () => {
+    setMockSession(true);
+    await openPage();
+    await screen.findByText('Día de la familia UNO');
+    expect(screen.queryByText('Sin descripción')).not.toBeInTheDocument();
   });
 
   it('cada tarjeta tiene lápiz, "Ver QR" y un menú solo con Copiar enlace y Eliminar', async () => {
@@ -69,9 +96,7 @@ describe('/admin/eventos', () => {
     await openPage();
     expect(screen.getByRole('status', { name: 'Cargando eventos' })).toBeInTheDocument();
     expect(
-      await screen.findByText(
-        'Todavía no hay eventos. Creá el primero para armar su lista de participantes.',
-      ),
+      await screen.findByText('Todavía no hay eventos. Tocá «Nuevo evento» para crear el primero.'),
     ).toBeInTheDocument();
   });
 
@@ -117,6 +142,45 @@ describe('/admin/eventos', () => {
     expect(cardOf('Cena de Gala Año 2027')).toHaveTextContent('/evento/cena-de-gala-ano-2027');
   });
 
+  it('avisa si la fecha ya pasó, sin bloquear el envío', async () => {
+    setMockSession(true);
+    const user = userEvent.setup();
+    await openPage();
+    await user.click(await screen.findByRole('button', { name: 'Nuevo evento' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Nuevo evento' });
+    expect(within(dialog).queryByRole('note')).not.toBeInTheDocument();
+
+    await user.type(within(dialog).getByLabelText('Nombre'), 'Evento viejo');
+    const date = within(dialog).getByLabelText('Fecha');
+    await user.type(date, '2026-12-01');
+    const note = await within(dialog).findByRole('note');
+    expect(note).toHaveTextContent('Esa fecha ya pasó. Revisá el año si el evento es próximo.');
+    expect(date.getAttribute('aria-describedby')).toContain(note.id);
+
+    await user.click(within(dialog).getByRole('button', { name: 'Crear evento' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(await screen.findByText('Evento viejo')).toBeInTheDocument();
+  });
+
+  it('el modal de alta y los campos usan los textos nuevos', async () => {
+    setMockSession(true);
+    const user = userEvent.setup();
+    await openPage();
+    await user.click(await screen.findByRole('button', { name: 'Nuevo evento' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Nuevo evento' });
+    expect(dialog).toHaveTextContent(
+      'El nombre y la fecha son obligatorios. El enlace se genera con el nombre.',
+    );
+    expect(within(dialog).getByLabelText('Enlace (opcional)')).toHaveAttribute(
+      'placeholder',
+      'Ej.: cena-2027',
+    );
+    expect(within(dialog).getByLabelText(/Descripción/)).toHaveAttribute(
+      'placeholder',
+      'Ej.: Salón principal, 7:00 p. m.',
+    );
+  });
+
   it('valida el formulario sin llamar a la API', async () => {
     setMockSession(true);
     const user = userEvent.setup();
@@ -130,7 +194,7 @@ describe('/admin/eventos', () => {
     expect(within(dialog).getByText('Elegí la fecha del evento.')).toBeInTheDocument();
   });
 
-  it('pone el 409 del slug en el campo Dirección', async () => {
+  it('pone el 409 del slug en el campo Enlace', async () => {
     setMockSession(true);
     const user = userEvent.setup();
     await openPage();
@@ -138,13 +202,13 @@ describe('/admin/eventos', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Nuevo evento' });
     await user.type(within(dialog).getByLabelText('Nombre'), 'Otra fiesta');
     await user.type(within(dialog).getByLabelText('Fecha'), '2027-01-15');
-    await user.type(within(dialog).getByLabelText(/Dirección/), 'fiesta-de-fin-de-ano');
+    await user.type(within(dialog).getByLabelText(/Enlace/), 'fiesta-de-fin-de-ano');
     await user.click(within(dialog).getByRole('button', { name: 'Crear evento' }));
 
     expect(
       await within(dialog).findByText('Ya hay un evento con esa dirección. Elegí otra.'),
     ).toBeInTheDocument();
-    expect(within(dialog).getByLabelText(/Dirección/)).toHaveAttribute('aria-invalid', 'true');
+    expect(within(dialog).getByLabelText(/Enlace/)).toHaveAttribute('aria-invalid', 'true');
   });
 
   it('al editar la dirección avisa antes de guardar y muestra el warnings de la API', async () => {
@@ -156,11 +220,11 @@ describe('/admin/eventos', () => {
 
     const dialog = await screen.findByRole('dialog', { name: 'Editar evento' });
     expect(within(dialog).queryByRole('note')).not.toBeInTheDocument();
-    const slug = within(dialog).getByLabelText(/Dirección/);
+    const slug = within(dialog).getByLabelText(/Enlace/);
     await user.clear(slug);
     await user.type(slug, 'fiesta-2026');
     expect(within(dialog).getByRole('note')).toHaveTextContent(
-      'Si cambiás la dirección, los QR impresos dejan de funcionar.',
+      'Si cambiás el enlace, los QR impresos dejan de funcionar.',
     );
     await user.click(within(dialog).getByRole('button', { name: 'Guardar cambios' }));
 
@@ -199,7 +263,7 @@ describe('/admin/eventos', () => {
     await openAction(user, 'Fiesta de fin de año', 'Eliminar');
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('¿Eliminar «Fiesta de fin de año»?');
-    expect(dialog).toHaveTextContent('Se borra el evento y su dirección deja de funcionar.');
+    expect(dialog).toHaveTextContent('Se borra el evento, y su enlace y su QR dejan de funcionar.');
     await user.click(within(dialog).getByRole('button', { name: 'Eliminar' }));
     await waitFor(() => expect(screen.queryByText('Fiesta de fin de año')).not.toBeInTheDocument());
   });
