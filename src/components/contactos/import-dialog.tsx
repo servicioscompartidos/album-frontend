@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { CircleAlert, Download, FileSpreadsheet, Loader2 } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -94,6 +94,7 @@ function ResultSummary({ phase }: { phase: Extract<ImportPhase, { kind: 'done' }
 
 function PickFile({ phase }: { phase: ImportPhase }) {
   const [file, setFile] = useState<File | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const failure = phase.kind === 'error' ? phase : null;
   const gone = phase.kind === 'gone' ? phase : null;
 
@@ -116,13 +117,29 @@ function PickFile({ phase }: { phase: ImportPhase }) {
         <label htmlFor="import-file" className="text-sm font-medium">
           Archivo (.xlsx o .csv, hasta 10 MB)
         </label>
+        {/* El input nativo queda oculto (sigue siendo accesible por teclado) para mostrar el texto en español. */}
         <input
           id="import-file"
+          ref={inputRef}
           type="file"
           accept=".xlsx,.csv"
+          tabIndex={-1}
           onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-          className="block w-full rounded-md border border-input p-2 text-base file:mr-3 file:rounded-full file:border-0 file:bg-accent file:px-4 file:py-2 file:text-sm file:font-bold file:text-accent-foreground md:text-sm"
+          className="sr-only"
         />
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => inputRef.current?.click()}
+            aria-describedby="import-file-name"
+          >
+            Elegir archivo
+          </Button>
+          <span id="import-file-name" className="min-w-0 text-sm break-all text-muted-foreground">
+            {file ? file.name : 'Ningún archivo elegido'}
+          </span>
+        </div>
         <p className="text-sm text-muted-foreground">
           La primera fila son los encabezados: Nombre e Identidad.
         </p>
@@ -131,7 +148,7 @@ function PickFile({ phase }: { phase: ImportPhase }) {
         type="button"
         variant="link"
         className="self-start px-0"
-        onClick={() => downloadTextFile('plantilla-contactos.csv', buildTemplateCsv())}
+        onClick={() => downloadTextFile('plantilla-participantes.csv', buildTemplateCsv())}
       >
         <FileSpreadsheet /> Descargar plantilla
       </Button>
@@ -170,7 +187,7 @@ export function ImportDialog({
     <ResponsiveModal
       open={open}
       onOpenChange={(next) => (next ? onOpenChange(true) : finish())}
-      title="Importar contactos"
+      title="Importar participantes"
       description="Subí una lista en Excel o CSV con las columnas Nombre e Identidad."
     >
       {(phase.kind === 'idle' || phase.kind === 'error' || phase.kind === 'gone') && (

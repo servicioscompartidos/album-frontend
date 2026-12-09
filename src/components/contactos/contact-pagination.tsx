@@ -24,7 +24,7 @@ export function ContactPagination({
     >
       <p className="text-sm text-muted-foreground">
         Página {formatNumber(pagina)} de {formatNumber(pages)} · {formatNumber(total)}{' '}
-        {total === 1 ? 'contacto' : 'contactos'}
+        {total === 1 ? 'participante' : 'participantes'}
       </p>
       <div className="flex w-full gap-2 sm:w-auto">
         <Button

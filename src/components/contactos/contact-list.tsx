@@ -10,7 +10,6 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { contactReason } from '@/lib/contact-reason';
 import { cn } from '@/lib/utils';
 import type { Contacto } from '@/types/contacts/contacts.type';
 
@@ -35,7 +34,10 @@ export function ContactList({
 
   if (isMobile) {
     return (
-      <ul className={cn('flex flex-col gap-3', isFetching && 'opacity-60')} aria-label="Contactos">
+      <ul
+        className={cn('flex flex-col gap-3', isFetching && 'opacity-60')}
+        aria-label="Participantes"
+      >
         {contactos.map((contacto) => (
           <li
             key={contacto.id}
@@ -45,12 +47,11 @@ export function ContactList({
             )}
           >
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-              <p className="truncate font-bold">{contacto.name}</p>
-              <p className="text-sm tracking-wider text-muted-foreground">{contacto.identidad}</p>
+              <p className="truncate font-medium">{contacto.name}</p>
+              <p className="text-sm tracking-wider text-muted-foreground tabular-nums">
+                {contacto.identidad}
+              </p>
               <ContactActiveSwitch contacto={contacto} onToggle={onToggle} pendingId={pendingId} />
-              {contacto.status === 'desactivado' && (
-                <p className="text-sm text-muted-foreground">{contactReason(contacto)}</p>
-              )}
             </div>
             <ContactActions contacto={contacto} {...handlers} />
           </li>
@@ -66,8 +67,7 @@ export function ContactList({
           <TableRow>
             <TableHead className="px-4">Nombre</TableHead>
             <TableHead>Identidad</TableHead>
-            <TableHead>Activo</TableHead>
-            <TableHead>Motivo</TableHead>
+            <TableHead>Estado</TableHead>
             <TableHead className="w-14">
               <span className="sr-only">Acciones</span>
             </TableHead>
@@ -79,17 +79,14 @@ export function ContactList({
               key={contacto.id}
               className={cn(contacto.status === 'desactivado' && 'bg-muted/40')}
             >
-              <TableCell className="px-4 py-3 font-bold">{contacto.name}</TableCell>
-              <TableCell className="tracking-wider">{contacto.identidad}</TableCell>
+              <TableCell className="px-4 py-3 font-medium">{contacto.name}</TableCell>
+              <TableCell className="tracking-wider tabular-nums">{contacto.identidad}</TableCell>
               <TableCell>
                 <ContactActiveSwitch
                   contacto={contacto}
                   onToggle={onToggle}
                   pendingId={pendingId}
                 />
-              </TableCell>
-              <TableCell className="whitespace-normal text-muted-foreground">
-                {contactReason(contacto)}
               </TableCell>
               <TableCell className="py-1">
                 <ContactActions contacto={contacto} {...handlers} />
@@ -105,7 +102,7 @@ export function ContactList({
 /** Carga inicial de la lista. */
 export function ContactListSkeleton() {
   return (
-    <div className="flex flex-col gap-3" role="status" aria-label="Cargando contactos">
+    <div className="flex flex-col gap-3" role="status" aria-label="Cargando participantes">
       {Array.from({ length: 6 }, (_, index) => (
         <Skeleton key={index} className="h-16 w-full" />
       ))}

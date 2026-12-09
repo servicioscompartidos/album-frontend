@@ -1,12 +1,21 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 
+import { deleteContactsByIdentidad } from './helpers/cleanup';
+
 /**
  * Registro del invitado en `/` contra la API real (backend en localhost:3000, ver README).
- * Cada prueba usa una identidad aleatoria válida (un contacto nuevo por corrida).
+ * Cada prueba usa una identidad aleatoria válida (un participante nuevo por corrida).
  *
  * Cada corrida (dos proyectos) hace 4 registros: el backend da 429 con más de 20 por minuto
  * por IP, así que no la repitas más de cuatro veces por minuto.
  */
+
+/** Identidades registradas por las pruebas de este archivo (se borran por API al terminar). */
+const created: string[] = [];
+
+test.afterEach(async () => {
+  await deleteContactsByIdentidad(created.splice(0));
+});
 
 /** 13 dígitos al azar (empieza con 9 para no chocar con las identidades de ejemplo). */
 function randomIdentidad(): string {
@@ -69,6 +78,7 @@ test('registro en /: formulario, error, entrar, listado y recargar', async ({ pa
 
   // La máscara pone los guiones; registrarse muestra el listado con el nombre.
   const identidad = randomIdentidad();
+  created.push(identidad);
   await page.getByLabel('Número de identidad', { exact: true }).fill(identidad);
   await expect(page.getByLabel('Número de identidad', { exact: true })).toHaveValue(
     `${identidad.slice(0, 4)}-${identidad.slice(4, 8)}-${identidad.slice(8)}`,
@@ -92,7 +102,9 @@ test('una página del evento sin registro lleva a / y, al registrarse, vuelve', 
   await expect(page).toHaveURL(/\/\?redirect=%2Fevento%2Fdemo%2Falbum$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Registro' })).toBeVisible();
 
-  await register(page, 'Beto Prueba', randomIdentidad());
+  const identidad = randomIdentidad();
+  created.push(identidad);
+  await register(page, 'Beto Prueba', identidad);
   await expect(page).toHaveURL(/\/evento\/demo\/album$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Álbum' })).toBeVisible();
 });

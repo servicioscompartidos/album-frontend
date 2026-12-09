@@ -27,7 +27,7 @@ export function useCreateContactMutation() {
     mutationFn: (body: ContactoBody) => create(body),
     meta: { showToast: false },
     onSuccess: async () => {
-      toast.success('Contacto agregado');
+      toast.success('Participante agregado');
       await invalidate();
     },
   });
@@ -39,7 +39,7 @@ export function useUpdateContactMutation() {
     mutationFn: ({ id, body }: { id: string; body: ContactoPatchBody }) => update(id, body),
     meta: { showToast: false },
     onSuccess: async () => {
-      toast.success('Contacto actualizado');
+      toast.success('Participante actualizado');
       await invalidate();
     },
     // Un 404 (lo eliminaron) también refresca la lista.
@@ -52,7 +52,7 @@ export function useDeactivateContactMutation() {
   return useMutation({
     mutationFn: (id: string) => deactivate(id),
     onSuccess: async () => {
-      toast.success('Contacto desactivado');
+      toast.success('Participante desactivado');
       await invalidate();
     },
     onError: () => invalidate(),
@@ -67,7 +67,7 @@ export function useReactivateContactMutation() {
     // El 409 "Confirmación necesaria" abre el diálogo: lo decide la pantalla.
     meta: { showToast: false },
     onSuccess: async () => {
-      toast.success('Contacto reactivado');
+      toast.success('Participante reactivado');
       await invalidate();
     },
   });
@@ -80,7 +80,7 @@ export function useDeleteContactMutation() {
     // El 409 (tiene premio) ofrece "Desactivar": lo decide la pantalla.
     meta: { showToast: false },
     onSuccess: async () => {
-      toast.success('Contacto eliminado');
+      toast.success('Participante eliminado');
       await invalidate();
     },
     onError: () => invalidate(),

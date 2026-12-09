@@ -42,8 +42,10 @@ describe('/admin/participantes', () => {
       await openPage();
       expect(await screen.findByText('Ana Torres')).toBeInTheDocument();
 
-      const resumen = screen.getByLabelText('Resumen de contactos');
-      expect(within(resumen).getByText('Contactos').previousElementSibling).toHaveTextContent('5');
+      const resumen = screen.getByLabelText('Resumen de participantes');
+      expect(within(resumen).getByText('Participantes').previousElementSibling).toHaveTextContent(
+        '5',
+      );
       expect(within(resumen).getByText('Activos').previousElementSibling).toHaveTextContent('3');
       expect(within(resumen).getByText('Desactivados').previousElementSibling).toHaveTextContent(
         '2',
@@ -56,7 +58,7 @@ describe('/admin/participantes', () => {
       const headers = within(screen.getByRole('table'))
         .getAllByRole('columnheader')
         .map((header) => header.textContent);
-      expect(headers).toEqual(['Nombre', 'Identidad', 'Activo', 'Motivo', 'Acciones']);
+      expect(headers).toEqual(['Nombre', 'Identidad', 'Estado', 'Acciones']);
 
       expect(
         within(rowOf('Ana Pérez')).getByRole('switch', { name: 'Activar a Ana Pérez' }),
@@ -66,7 +68,29 @@ describe('/admin/participantes', () => {
       expect(within(rowOf('Ana Torres')).getByText('Activo')).toBeInTheDocument();
     });
 
-    it('muestra el Skeleton mientras carga y el vacío sin contactos', async () => {
+    it('el motivo de un desactivado va debajo del estado; un activo no lo muestra', async () => {
+      await openPage();
+      await screen.findByText('Ana Torres');
+      const state = within(rowOf('Beto Mejía')).getByText('Desactivado');
+      expect(state.parentElement?.nextElementSibling).toHaveTextContent('Desactivado manualmente');
+      expect(within(rowOf('Ana Torres')).queryByText(/manualmente/)).not.toBeInTheDocument();
+      expect(screen.queryByRole('columnheader', { name: 'Motivo' })).not.toBeInTheDocument();
+    });
+
+    it('el filtro elegido se ve seleccionado', async () => {
+      await openPage();
+      await screen.findByText('Ana Torres');
+      const group = screen.getByLabelText('Filtrar por estado');
+      const todos = within(group).getByRole('radio', { name: 'Todos' });
+      expect(todos).toHaveAttribute('data-state', 'on');
+      expect(todos).toHaveClass('data-[state=on]:bg-brand');
+      expect(within(group).getByRole('radio', { name: 'Activos' })).toHaveAttribute(
+        'data-state',
+        'off',
+      );
+    });
+
+    it('muestra el Skeleton mientras carga y el vacío sin participantes', async () => {
       server.use(
         http.get('/api/contactos', () =>
           HttpResponse.json({
@@ -83,20 +107,20 @@ describe('/admin/participantes', () => {
         ),
       );
       await openPage();
-      expect(screen.getByRole('status', { name: 'Cargando contactos' })).toBeInTheDocument();
+      expect(screen.getByRole('status', { name: 'Cargando participantes' })).toBeInTheDocument();
       expect(
-        await screen.findByText('Todavía no hay contactos. Agregá uno o importá una lista.'),
+        await screen.findByText('Todavía no hay participantes. Agregá uno o importá una lista.'),
       ).toBeInTheDocument();
     });
 
     it('sin resultados de búsqueda lo dice', async () => {
       await openPage(`${PATH}?buscar=zzzz`);
       expect(
-        await screen.findByText('No hay contactos que coincidan con la búsqueda.'),
+        await screen.findByText('No hay participantes que coincidan con la búsqueda.'),
       ).toBeInTheDocument();
     });
 
-    it('la búsqueda ignora tildes y la identidad parcial sin guiones encuentra el contacto', async () => {
+    it('la búsqueda ignora tildes y la identidad parcial sin guiones encuentra al participante', async () => {
       const { router } = await openPage(`${PATH}?buscar=jose`);
       expect(await screen.findByText('José Ramírez')).toBeInTheDocument();
       expect(screen.queryByText('Ana Torres')).not.toBeInTheDocument();
@@ -124,14 +148,14 @@ describe('/admin/participantes', () => {
       expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
     });
 
-    it('la paginación muestra "Página 2 de 3 · 125 contactos" y avanza con Siguiente', async () => {
+    it('la paginación muestra "Página 2 de 3 · 125 participantes" y avanza con Siguiente', async () => {
       addManyContactsMock(120);
       const { router } = await openPage(`${PATH}?pagina=2`);
-      expect(await screen.findByText('Página 2 de 3 · 125 contactos')).toBeInTheDocument();
+      expect(await screen.findByText('Página 2 de 3 · 125 participantes')).toBeInTheDocument();
 
       const user = userEvent.setup();
       await user.click(screen.getByRole('button', { name: /Siguiente/ }));
-      expect(await screen.findByText('Página 3 de 3 · 125 contactos')).toBeInTheDocument();
+      expect(await screen.findByText('Página 3 de 3 · 125 participantes')).toBeInTheDocument();
       expect(router.state.location.search).toMatchObject({ pagina: 3 });
       expect(screen.getByRole('button', { name: /Siguiente/ })).toBeDisabled();
     });
@@ -139,7 +163,7 @@ describe('/admin/participantes', () => {
     it('la búsqueda tiene debounce, actualiza la URL y vuelve a la página 1', async () => {
       addManyContactsMock(120);
       const { router } = await openPage(`${PATH}?pagina=2`);
-      await screen.findByText('Página 2 de 3 · 125 contactos');
+      await screen.findByText('Página 2 de 3 · 125 participantes');
 
       // Timers falsos desde aquí: el debounce se prueba por tiempo simulado, no por el reloj real.
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
@@ -156,14 +180,14 @@ describe('/admin/participantes', () => {
       // Página 1 = URL limpia (sin `pagina`).
       expect(router.state.location.search).not.toHaveProperty('pagina');
       expect(
-        await screen.findByText('Página 1 de 1 · 1 contacto', {}, { timeout: 5000 }),
+        await screen.findByText('Página 1 de 1 · 1 participante', {}, { timeout: 5000 }),
       ).toBeInTheDocument();
     });
 
     it('cambiar el filtro actualiza la URL y vuelve a la página 1', async () => {
       addManyContactsMock(120);
       const { router } = await openPage(`${PATH}?pagina=2`);
-      await screen.findByText('Página 2 de 3 · 125 contactos');
+      await screen.findByText('Página 2 de 3 · 125 participantes');
 
       const user = userEvent.setup();
       await user.click(screen.getByRole('radio', { name: 'Desactivados' }));
@@ -171,14 +195,14 @@ describe('/admin/participantes', () => {
         expect(router.state.location.search).toMatchObject({ estado: 'desactivados' }),
       );
       expect(router.state.location.search).not.toHaveProperty('pagina');
-      expect(await screen.findByText('Página 1 de 1 · 2 contactos')).toBeInTheDocument();
+      expect(await screen.findByText('Página 1 de 1 · 2 participantes')).toBeInTheDocument();
       expect(screen.queryByText('Ana Torres')).not.toBeInTheDocument();
     });
 
     it('en móvil las filas pasan a tarjetas', async () => {
       vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
       await openPage();
-      const cards = await screen.findByRole('list', { name: 'Contactos' });
+      const cards = await screen.findByRole('list', { name: 'Participantes' });
       expect(within(cards).getAllByRole('listitem')).toHaveLength(5);
       expect(screen.queryByRole('table')).not.toBeInTheDocument();
     });
@@ -189,13 +213,13 @@ describe('/admin/participantes', () => {
       await openPage();
       await screen.findByText('Ana Torres');
       const user = userEvent.setup();
-      const alta = screen.getByRole('button', { name: 'Agregar contacto' }).closest('form')!;
+      const alta = screen.getByRole('button', { name: 'Agregar participante' }).closest('form')!;
       await user.type(within(alta).getByLabelText('Nombre'), 'Carla Núñez');
       await user.type(within(alta).getByLabelText('Identidad'), '0801199911111');
       expect(within(alta).getByLabelText('Identidad')).toHaveValue('0801-1999-11111');
-      await user.click(within(alta).getByRole('button', { name: 'Agregar contacto' }));
+      await user.click(within(alta).getByRole('button', { name: 'Agregar participante' }));
 
-      expect(await screen.findByText('Contacto agregado')).toBeInTheDocument();
+      expect(await screen.findByText('Participante agregado')).toBeInTheDocument();
       expect(await screen.findByText('Carla Núñez')).toBeInTheDocument();
       expect(within(alta).getByLabelText('Nombre')).toHaveValue('');
       expect(within(alta).getByLabelText('Identidad')).toHaveValue('');
@@ -205,10 +229,10 @@ describe('/admin/participantes', () => {
       await openPage();
       await screen.findByText('Ana Torres');
       const user = userEvent.setup();
-      const alta = screen.getByRole('button', { name: 'Agregar contacto' }).closest('form')!;
+      const alta = screen.getByRole('button', { name: 'Agregar participante' }).closest('form')!;
       await user.type(within(alta).getByLabelText('Nombre'), 'Otra Persona');
       await user.type(within(alta).getByLabelText('Identidad'), '0801199001234');
-      await user.click(within(alta).getByRole('button', { name: 'Agregar contacto' }));
+      await user.click(within(alta).getByRole('button', { name: 'Agregar participante' }));
 
       expect(
         await within(alta).findByText('Ya hay un contacto con esa identidad: Ana Torres.'),
@@ -236,10 +260,10 @@ describe('/admin/participantes', () => {
       await openPage();
       await screen.findByText('Ana Torres');
       const user = userEvent.setup();
-      const alta = screen.getByRole('button', { name: 'Agregar contacto' }).closest('form')!;
+      const alta = screen.getByRole('button', { name: 'Agregar participante' }).closest('form')!;
       await user.type(within(alta).getByLabelText('Nombre'), 'Carla Núñez');
       await user.type(within(alta).getByLabelText('Identidad'), '0801199911111');
-      await user.click(within(alta).getByRole('button', { name: 'Agregar contacto' }));
+      await user.click(within(alta).getByRole('button', { name: 'Agregar participante' }));
       expect(await within(alta).findByText('Nombre raro')).toBeInTheDocument();
     });
   });
@@ -264,7 +288,7 @@ describe('/admin/participantes', () => {
       await openPage();
       const user = userEvent.setup();
       await user.click(await screen.findByRole('switch', { name: 'Desactivar a Ana Torres' }));
-      expect(await screen.findByText('Contacto desactivado')).toBeInTheDocument();
+      expect(await screen.findByText('Participante desactivado')).toBeInTheDocument();
       expect(await screen.findByRole('switch', { name: 'Activar a Ana Torres' })).not.toBeChecked();
       expect(within(rowOf('Ana Torres')).getByText('Desactivado')).toBeInTheDocument();
     });
@@ -299,7 +323,7 @@ describe('/admin/participantes', () => {
       await openPage();
       const user = userEvent.setup();
       await user.click(await screen.findByRole('switch', { name: 'Activar a Beto Mejía' }));
-      expect(await screen.findByText('Contacto reactivado')).toBeInTheDocument();
+      expect(await screen.findByText('Participante reactivado')).toBeInTheDocument();
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     });
 
@@ -320,7 +344,7 @@ describe('/admin/participantes', () => {
       await user.click(within(dialog).getByRole('button', { name: 'Reactivar' }));
 
       await waitFor(() => expect(body).toEqual({ confirmar: true }));
-      expect(await screen.findAllByText('Contacto reactivado')).not.toHaveLength(0);
+      expect(await screen.findAllByText('Participante reactivado')).not.toHaveLength(0);
       server.events.removeAllListeners();
     });
 
@@ -368,7 +392,7 @@ describe('/admin/participantes', () => {
         'Se borra de la lista y su teléfono tiene que volver a registrarse.',
       );
       await user.click(within(dialog).getByRole('button', { name: 'Eliminar' }));
-      expect(await screen.findByText('Contacto eliminado')).toBeInTheDocument();
+      expect(await screen.findByText('Participante eliminado')).toBeInTheDocument();
       await waitFor(() => expect(screen.queryByText('Ana Torres')).not.toBeInTheDocument());
     });
 
@@ -407,7 +431,7 @@ describe('/admin/participantes', () => {
       await user.clear(identidad);
       await user.type(identidad, '0801199022222');
       await user.click(within(dialog).getByRole('button', { name: 'Guardar' }));
-      expect(await screen.findByText('Contacto actualizado')).toBeInTheDocument();
+      expect(await screen.findByText('Participante actualizado')).toBeInTheDocument();
       expect(await screen.findByText('Ana Torres Díaz')).toBeInTheDocument();
     });
 
@@ -452,6 +476,18 @@ describe('/admin/participantes', () => {
       await user.click(within(dialog).getByRole('button', { name: 'Importar' }));
       return { user, dialog };
     }
+
+    it('el selector de archivo está en español y muestra el nombre del archivo elegido', async () => {
+      await openPage();
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole('button', { name: 'Importar' }));
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).getByText('Ningún archivo elegido')).toBeInTheDocument();
+      expect(within(dialog).getByRole('button', { name: 'Elegir archivo' })).toBeInTheDocument();
+      await user.upload(within(dialog).getByLabelText(/Archivo/), csv(['Ana,0801199911111']));
+      expect(within(dialog).getByText('lista.csv')).toBeInTheDocument();
+      expect(within(dialog).queryByText('Ningún archivo elegido')).not.toBeInTheDocument();
+    });
 
     it('descarga la plantilla desde el diálogo', async () => {
       await openPage();

@@ -157,8 +157,8 @@ export function ContactosPage() {
     content = (
       <p className="rounded-lg border bg-card px-4 py-10 text-center text-muted-foreground">
         {hasFilter
-          ? 'No hay contactos que coincidan con la búsqueda.'
-          : 'Todavía no hay contactos. Agregá uno o importá una lista.'}
+          ? 'No hay participantes que coincidan con la búsqueda.'
+          : 'Todavía no hay participantes. Agregá uno o importá una lista.'}
       </p>
     );
   } else {
@@ -190,11 +190,11 @@ export function ContactosPage() {
 
       <div className="rounded-lg border bg-card p-4">
         <h2 className="mb-3 flex items-center gap-2 text-sm font-bold">
-          <Plus className="size-4" aria-hidden /> Agregar contacto
+          <Plus className="size-4" aria-hidden /> Agregar participante
         </h2>
         <ContactForm
           layout="inline"
-          submitLabel="Agregar contacto"
+          submitLabel="Agregar participante"
           pendingLabel="Agregando…"
           resetOnSuccess
           onSubmit={(body) => createContact.mutateAsync(body)}
@@ -212,7 +212,11 @@ export function ContactosPage() {
           className="w-full md:w-auto"
         >
           {CONTACT_FILTERS.map((filter) => (
-            <ToggleGroupItem key={filter} value={filter} className="h-11 flex-1 md:flex-none">
+            <ToggleGroupItem
+              key={filter}
+              value={filter}
+              className="h-11 flex-1 data-[state=on]:bg-brand data-[state=on]:text-brand-foreground data-[state=on]:hover:bg-brand data-[state=on]:hover:text-brand-foreground md:flex-none"
+            >
               {FILTER_LABELS[filter]}
             </ToggleGroupItem>
           ))}

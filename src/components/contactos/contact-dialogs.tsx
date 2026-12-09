@@ -36,7 +36,7 @@ export function EditContactDialog({
     <ResponsiveModal
       open={contacto !== null}
       onOpenChange={(open) => !open && onClose()}
-      title="Editar contacto"
+      title="Editar participante"
       description="Cambiá el nombre o la identidad."
     >
       {contacto && (
