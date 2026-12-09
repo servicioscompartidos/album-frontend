@@ -14,3 +14,21 @@ export function formatUptime(totalSeconds: number): string {
   if (minutes > 0) return secs > 0 ? `${minutes} min ${secs} s` : `${minutes} min`;
   return `${secs} s`;
 }
+
+const numberFormat = new Intl.NumberFormat('es-AR');
+
+/** Número con separador de miles (`12500` → `12.500`). */
+export function formatNumber(value: number): string {
+  return numberFormat.format(value);
+}
+
+const dateTimeFormat = new Intl.DateTimeFormat('es-AR', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
+
+/** Fecha y hora de una fecha ISO (`2026-12-08T15:30:00.000Z` → `8 dic 2026, 09:30`); vacío si no es una fecha. */
+export function formatDateTime(iso: string): string {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? '' : dateTimeFormat.format(date);
+}

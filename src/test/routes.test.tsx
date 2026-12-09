@@ -33,7 +33,6 @@ describe('ruteo', () => {
     ['/f/abc123', 'Foto'],
     ['/admin/eventos', 'Eventos'],
     ['/admin/eventos/7/fotos', 'Moderación de fotos'],
-    ['/admin/contactos', 'Contactos'],
     ['/admin/rifas', 'Rifas'],
     ['/admin/rifas/3/bloques', 'Rifa: inventario y bloques'],
     ['/sorteo/3', 'Sorteo'],

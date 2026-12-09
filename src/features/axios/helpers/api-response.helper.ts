@@ -70,3 +70,31 @@ export function parseApiData<TSchema extends z.ZodType>(
   }
   return data.data;
 }
+
+/** El `ApiResponse` completo de un éxito, con `data` validado (para quien necesita `message` o `warnings`). */
+export interface ParsedApiResponse<T> {
+  statusCode: number;
+  title: string;
+  message: string;
+  data: T;
+  warnings: unknown[];
+}
+
+/**
+ * Como `parseApiData`, pero devuelve también `title`, `message` y `warnings` del sobre
+ * (por ejemplo, el resultado de una importación con sus avisos).
+ */
+export function parseApiResponse<TSchema extends z.ZodType>(
+  schema: TSchema,
+  response: AxiosResponse<unknown>,
+): ParsedApiResponse<z.infer<TSchema>> {
+  const data = parseApiData(schema, response);
+  const envelope = apiSuccessBodySchema.parse(response.data);
+  return {
+    statusCode: envelope.statusCode,
+    title: envelope.title,
+    message: envelope.message,
+    data,
+    warnings: envelope.warnings ?? [],
+  };
+}
