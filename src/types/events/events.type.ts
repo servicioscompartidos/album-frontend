@@ -27,7 +27,7 @@ export interface EventQr {
   filename: string;
 }
 
-/** Evento guardado y los avisos de la API (por ejemplo, el cambio de dirección). */
+/** Evento guardado y los avisos de la API (por ejemplo, el cambio de enlace). */
 export interface SavedEvento {
   evento: Evento;
   warnings: string[];

@@ -59,6 +59,32 @@ export const participanteMeDataSchema = z.object({
 });
 
 // ---------------------------------------------------------------------------
+// Entrada al evento (feature 2, fase 3)
+// ---------------------------------------------------------------------------
+// Copiados de `album-backend/docs/api/contratos.md`, sección "Feature 2, fase 3: entrada al evento"
+// (que copia textual `src/modules/core/validators.ts` del backend).
+
+/** El evento como lo ve el participante: sin datos del Admin y sin asistencia ni exclusión. */
+export const eventoParticipanteSchema = z.object({
+  slug: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
+  eventDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  /** `ticket_number` de la persona en este evento. */
+  boleto: z.number().int().min(1),
+});
+
+/** `data` de GET /api/participantes/me/eventos (del más reciente al más viejo). */
+export const eventosParticipanteDataSchema = z.object({
+  eventos: z.array(eventoParticipanteSchema),
+});
+
+/** `data` de GET /api/participantes/me/eventos/:slug */
+export const eventoParticipanteDataSchema = z.object({
+  evento: eventoParticipanteSchema,
+});
+
+// ---------------------------------------------------------------------------
 // Propios del frontend (no son del contrato)
 // ---------------------------------------------------------------------------
 

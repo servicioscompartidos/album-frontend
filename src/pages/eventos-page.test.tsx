@@ -207,12 +207,12 @@ describe('/admin/eventos', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Crear evento' }));
 
     expect(
-      await within(dialog).findByText('Ya hay un evento con esa dirección. Elegí otra.'),
+      await within(dialog).findByText('Ya hay un evento con ese enlace. Elegí otro.'),
     ).toBeInTheDocument();
     expect(within(dialog).getByLabelText(/Enlace/)).toHaveAttribute('aria-invalid', 'true');
   });
 
-  it('al editar la dirección avisa antes de guardar y muestra el warnings de la API', async () => {
+  it('al editar el enlace avisa antes de guardar y muestra el warnings de la API', async () => {
     setMockSession(true);
     const warning = vi.spyOn(toast, 'warning');
     const user = userEvent.setup();
@@ -231,7 +231,7 @@ describe('/admin/eventos', () => {
 
     await waitFor(() =>
       expect(warning).toHaveBeenCalledWith(
-        'La dirección del evento cambió: los QR impresos antes dejan de funcionar.',
+        'El enlace del evento cambió: los QR impresos antes dejan de funcionar.',
         expect.anything(),
       ),
     );

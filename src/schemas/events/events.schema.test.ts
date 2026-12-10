@@ -15,7 +15,7 @@ function messages(input: unknown): string[] {
 }
 
 describe('eventFormSchema', () => {
-  it('acepta un evento sin descripción ni dirección', () => {
+  it('acepta un evento sin descripción ni enlace', () => {
     expect(eventFormSchema.safeParse(valid).success).toBe(true);
   });
 
@@ -30,7 +30,7 @@ describe('eventFormSchema', () => {
     expect(messages({ ...valid, eventDate: '2026-02-31' })).toContain(EVENT_DATE_MESSAGE);
   });
 
-  it('valida la dirección cuando se escribe', () => {
+  it('valida el enlace cuando se escribe', () => {
     expect(eventFormSchema.safeParse({ ...valid, slug: 'fiesta-2026' }).success).toBe(true);
     for (const slug of [
       'ab',

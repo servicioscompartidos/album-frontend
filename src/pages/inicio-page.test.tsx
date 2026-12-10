@@ -1,8 +1,9 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 
+import { EMPTY_LIST_PARTICIPANT_TOKEN } from '@/mocks/handlers/participants.handlers';
 import { server } from '@/mocks/node';
 import { participantMeOptions } from '@/queries/participants/participants.queries';
 import { useModalUnauthorizedStore } from '@/store/modal-unauthorized.store';
@@ -11,16 +12,87 @@ import { registerPhone } from '@/test/participant';
 import { renderApp } from '@/test/render-app';
 
 describe('/ con registro: listado de álbumes', () => {
-  it('muestra el saludo, "Álbumes" y el estado vacío', async () => {
+  it('muestra el saludo, "Álbumes" y los eventos de la persona, del más reciente al más viejo', async () => {
     registerPhone();
     const { router } = renderApp('/');
     expect(await screen.findByRole('heading', { level: 1, name: 'Álbumes' })).toBeInTheDocument();
     expect(screen.getByText('Hola, María')).toBeInTheDocument();
-    expect(
-      screen.getByText('Todavía no hay álbumes. Cuando haya un evento, aparece acá.'),
-    ).toBeInTheDocument();
+    const rows = await screen.findAllByRole('link');
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent('Fiesta de fin de año');
+    expect(rows[0]).toHaveTextContent('#012');
+    expect(rows[0]).toHaveAttribute('href', '/evento/fiesta-de-fin-de-ano');
+    expect(rows[1]).toHaveTextContent('Día de la familia');
+    expect(rows[1]).toHaveTextContent('#007');
     expect(screen.queryByLabelText('Número de identidad')).not.toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/');
+  });
+
+  it('marca "Hoy" solo en el evento de hoy', async () => {
+    registerPhone();
+    renderApp('/');
+    const rows = await screen.findAllByRole('link');
+    const [today, past] = [rows[0]!, rows[1]!];
+    expect(within(today).getByText('Hoy')).toBeInTheDocument();
+    expect(within(past).queryByText('Hoy')).not.toBeInTheDocument();
+  });
+
+  it('al tocar un evento va a /evento/$slug (y de ahí al álbum)', async () => {
+    registerPhone();
+    const { router } = renderApp('/');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('link', { name: /Día de la familia/ }));
+    expect(await screen.findByRole('link', { name: 'Boleto #007' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/evento/dia-de-la-familia/album');
+  });
+
+  it('sin eventos muestra el estado vacío', async () => {
+    registerPhone(EMPTY_LIST_PARTICIPANT_TOKEN);
+    renderApp('/');
+    expect(
+      await screen.findByText(
+        'Todavía no estás en ningún evento. Cuando el organizador te agregue a uno, aparece acá.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Tus eventos' })).not.toBeInTheDocument();
+  });
+
+  it('con un error muestra el mensaje y "Reintentar" vuelve a pedir los eventos', async () => {
+    registerPhone();
+    let calls = 0;
+    server.use(
+      http.get('/api/participantes/me/eventos', () => {
+        calls += 1;
+        if (calls === 1) return HttpResponse.error();
+        return HttpResponse.json({
+          statusCode: 200,
+          title: 'Tus eventos',
+          message: 'Eventos en los que estás en la lista.',
+          success: true,
+          data: { eventos: [] },
+        });
+      }),
+    );
+    renderApp('/');
+    const user = userEvent.setup();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Revisa tu conexión');
+    await user.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByText(/Todavía no estás en ningún evento/)).toBeInTheDocument();
+    expect(calls).toBe(2);
+  });
+
+  it('manda el X-Device-Token al pedir los eventos', async () => {
+    registerPhone();
+    let deviceToken: string | null = null;
+    server.events.on('request:start', ({ request }) => {
+      if (request.url.endsWith('/api/participantes/me/eventos')) {
+        deviceToken = request.headers.get('x-device-token');
+      }
+    });
+    renderApp('/');
+    await screen.findByRole('list', { name: 'Tus eventos' });
+    expect(deviceToken).toBe(useParticipantStore.getState().token);
+    server.events.removeAllListeners();
   });
 
   it('valida el registro guardado con GET /participantes/me y el X-Device-Token', async () => {

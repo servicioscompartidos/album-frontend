@@ -1,7 +1,8 @@
 import { http, HttpResponse } from 'msw';
 
 import { registroBodySchema } from '@/schemas/participants/participants.schema';
-import type { Participante } from '@/types/participants/participants.type';
+import { todayIso } from '@/lib/event-date';
+import type { EventoParticipante, Participante } from '@/types/participants/participants.type';
 
 /**
  * Handlers del registro del invitado, con los ejemplos de
@@ -11,6 +12,12 @@ import type { Participante } from '@/types/participants/participants.type';
  * `0801-1997-04643` / María López), 200 con el nombre guardado y un token nuevo.
  * `GET /me` responde 200 con un token que emitió el mock y 401 sin token o con uno desconocido.
  * Como el backend, el 21.º intento de registro en un minuto da 429.
+ *
+ * Entrada al evento (`docs/api/contratos.md#feature-2-fase-3-entrada-al-evento`):
+ * `GET /me/eventos` y `GET /me/eventos/:slug`, con `X-Device-Token`. María López (el token de
+ * entrada) está en dos eventos (uno de hoy y uno anterior); `evento-sin-lista` existe pero no la
+ * tiene (`403`); cualquier otro slug no existe (`404`). Luis Pérez (`EMPTY_LIST_PARTICIPANT_TOKEN`)
+ * no está en ninguna lista. Las personas que se registran en las pruebas tampoco.
  */
 
 const STORAGE_KEY = 'mocks:participantes';
@@ -25,6 +32,24 @@ export const existingParticipante: Participante = {
 
 /** Token del contacto existente: las pruebas lo usan para entrar con un registro guardado. */
 export const EXISTING_PARTICIPANT_TOKEN = 'q3V9mXr2LkT8wZp0Yb4NcHd6Js1Ue7Gf5Ai2Ro9Ql8M';
+
+/** Persona registrada que no está en la lista de ningún evento. */
+export const emptyListParticipante: Participante = {
+  id: '7b2e1d4f-3c5e-4f9a-8b6d-2e3f4a5b6c7d',
+  name: 'Luis Pérez',
+  identidad: '0801-1990-00001',
+};
+
+/** Token de `emptyListParticipante`. */
+export const EMPTY_LIST_PARTICIPANT_TOKEN = 'Zt4Kp8Wq1NvB6xRc3Hd9Ye2Fs7Ug0JmAi5Lo4Qa1TnX';
+
+/** Slug de un evento que existe pero en cuya lista no está el contacto de prueba (`403`). */
+export const NOT_LISTED_EVENT_SLUG = 'evento-sin-lista';
+
+/** Evento de hoy en el que está María López (boleto 12). La fecha se calcula al pedirlo. */
+export const TODAY_EVENT_SLUG = 'fiesta-de-fin-de-ano';
+/** Evento anterior en el que está María López (boleto 7). */
+export const PAST_EVENT_SLUG = 'dia-de-la-familia';
 
 export const registroTooManyAttemptsBody = {
   message: 'Esperá un minuto y volvé a probar.',
@@ -53,8 +78,14 @@ interface MockRegistry {
 
 function initialRegistry(): MockRegistry {
   return {
-    participantes: { [existingParticipante.identidad]: existingParticipante },
-    tokens: { [EXISTING_PARTICIPANT_TOKEN]: existingParticipante.identidad },
+    participantes: {
+      [existingParticipante.identidad]: existingParticipante,
+      [emptyListParticipante.identidad]: emptyListParticipante,
+    },
+    tokens: {
+      [EXISTING_PARTICIPANT_TOKEN]: existingParticipante.identidad,
+      [EMPTY_LIST_PARTICIPANT_TOKEN]: emptyListParticipante.identidad,
+    },
   };
 }
 
@@ -192,4 +223,103 @@ export const registroTooManyAttemptsHandler = http.post('/api/participantes/regi
   }),
 );
 
-export const participantsHandlers = [registroHandler, participanteMeHandler];
+// --- Entrada al evento -----------------------------------------------------------
+
+export const notListedBody = {
+  message: 'Tu identidad no está en la lista de este evento. Hablá con el organizador.',
+  data: null,
+  title: 'No estás en la lista',
+  success: false,
+  statusCode: 403,
+} as const;
+
+export const eventNotAvailableBody = {
+  message: 'Este evento ya no está disponible.',
+  data: null,
+  title: 'Evento no disponible',
+  success: false,
+  statusCode: 404,
+} as const;
+
+/** Los eventos en cuya lista está la identidad, del más reciente al más viejo. */
+function listedEvents(identidad: string): EventoParticipante[] {
+  if (identidad !== existingParticipante.identidad) return [];
+  return [
+    {
+      slug: TODAY_EVENT_SLUG,
+      name: 'Fiesta de fin de año',
+      description: 'Cena y rifas con todo el equipo.',
+      eventDate: todayIso(),
+      boleto: 12,
+    },
+    {
+      slug: PAST_EVENT_SLUG,
+      name: 'Día de la familia',
+      description: null,
+      eventDate: '2026-06-14',
+      boleto: 7,
+    },
+  ];
+}
+
+/** La persona del `X-Device-Token`, o `undefined` si no hay token o no lo emitió el mock. */
+function participanteOfRequest(request: Request): Participante | undefined {
+  const token = request.headers.get('x-device-token') ?? '';
+  const current = loadRegistry();
+  const identidad = token ? current.tokens[token] : undefined;
+  return identidad ? current.participantes[identidad] : undefined;
+}
+
+export const myEventsHandler = http.get('/api/participantes/me/eventos', ({ request }) => {
+  const participante = participanteOfRequest(request);
+  if (!participante) {
+    return HttpResponse.json(participanteMeUnauthorizedBody, { status: 401, headers });
+  }
+  return HttpResponse.json(
+    {
+      statusCode: 200,
+      title: 'Tus eventos',
+      message: 'Eventos en los que estás en la lista.',
+      success: true,
+      data: { eventos: listedEvents(participante.identidad) },
+    },
+    { status: 200, headers },
+  );
+});
+
+export const myEventHandler = http.get(
+  '/api/participantes/me/eventos/:slug',
+  ({ request, params }) => {
+    const participante = participanteOfRequest(request);
+    if (!participante) {
+      return HttpResponse.json(participanteMeUnauthorizedBody, { status: 401, headers });
+    }
+    const slug = String(params.slug);
+    const evento = listedEvents(participante.identidad).find((item) => item.slug === slug);
+    if (evento) {
+      return HttpResponse.json(
+        {
+          statusCode: 200,
+          title: 'Evento',
+          message: 'Estás en la lista de este evento.',
+          success: true,
+          data: { evento },
+        },
+        { status: 200, headers },
+      );
+    }
+    // Existe pero la persona no está en la lista: los eventos que conoce el mock.
+    const knownSlugs: string[] = [TODAY_EVENT_SLUG, PAST_EVENT_SLUG, NOT_LISTED_EVENT_SLUG];
+    if (knownSlugs.includes(slug)) {
+      return HttpResponse.json(notListedBody, { status: 403, headers });
+    }
+    return HttpResponse.json(eventNotAvailableBody, { status: 404, headers });
+  },
+);
+
+export const participantsHandlers = [
+  registroHandler,
+  participanteMeHandler,
+  myEventsHandler,
+  myEventHandler,
+];

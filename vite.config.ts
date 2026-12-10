@@ -51,6 +51,12 @@ export default defineConfig(({ command, mode }) => {
       include: ['src/**/*.test.{ts,tsx}'],
       css: false,
       restoreMocks: true,
+      // Casi todas las pruebas montan la app completa (router + rutas con code splitting): la primera
+      // de cada archivo transforma e importa los módulos de la ruta en frío, y con los ~28 archivos
+      // corriendo en paralelo (un jsdom por archivo) eso pasa de los 5 s por defecto en una máquina
+      // cargada. Se sube el tope; las pruebas rápidas no se vuelven más lentas.
+      testTimeout: 20_000,
+      hookTimeout: 20_000,
     },
   };
 });

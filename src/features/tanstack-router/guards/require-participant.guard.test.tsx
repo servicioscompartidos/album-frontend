@@ -19,11 +19,13 @@ describe('páginas del evento', () => {
     expect(router.state.location.search).toEqual({ redirect });
   });
 
-  it('con registro, la página pasa (sigue en "Próximamente")', async () => {
+  it('con registro (y en la lista), la página pasa (subir sigue en "Próximamente")', async () => {
     registerPhone();
-    const { router } = renderApp('/evento/demo/album');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Álbum' })).toBeInTheDocument();
+    const { router } = renderApp('/evento/fiesta-de-fin-de-ano/subir');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Subir fotos' }),
+    ).toBeInTheDocument();
     expect(screen.getByText('Próximamente')).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/evento/demo/album');
+    expect(router.state.location.pathname).toBe('/evento/fiesta-de-fin-de-ano/subir');
   });
 });

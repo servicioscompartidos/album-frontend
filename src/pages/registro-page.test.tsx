@@ -197,10 +197,11 @@ describe('/ sin registro: formulario', () => {
   });
 
   it('con éxito vuelve al redirect de la URL (página del evento)', async () => {
-    const { router } = renderApp('/?redirect=%2Fevento%2Fdemo%2Falbum');
-    await fillAndSubmit('Ana Torres', '0802199900001');
+    const { router } = renderApp('/?redirect=%2Fevento%2Ffiesta-de-fin-de-ano');
+    // María López está en la lista de ese evento: entra a su álbum (el registro no cambia).
+    await fillAndSubmit('María López', '0801199704643');
     expect(await screen.findByRole('heading', { level: 1, name: 'Álbum' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/evento/demo/album');
+    expect(router.state.location.pathname).toBe('/evento/fiesta-de-fin-de-ano/album');
   });
 
   it('ignora el redirect a la ruta vieja /e/… y se queda en /', async () => {

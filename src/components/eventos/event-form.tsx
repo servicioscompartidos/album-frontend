@@ -79,8 +79,8 @@ interface EventFormProps {
 }
 
 /**
- * Nombre, fecha, descripción y dirección (slug) de un evento. Al crear, la dirección es opcional
- * y se muestra la URL que saldría; al editar la dirección, avisa que los QR impresos dejan de servir.
+ * Nombre, fecha, descripción y enlace (slug) de un evento. Al crear, el enlace es opcional
+ * y se muestra la URL que saldría; al editar el enlace, avisa que los QR impresos dejan de servir.
  */
 export function EventForm({
   evento,

@@ -14,8 +14,8 @@ import { useModalUnauthorizedStore } from '@/store/modal-unauthorized.store';
 import { useParticipantStore } from '@/store/participant.store';
 
 // Cada pantalla carga su ruta con import() dinámico (code splitting): la primera vez transforma
-// el módulo y, con la máquina ocupada, supera el 1 s por defecto de `findBy*`/`waitFor`.
-configure({ asyncUtilTimeout: 3000 });
+// el módulo y, con la máquina ocupada, supera el 1 s por defecto (y los 3 s con la máquina cargada) de `findBy*`/`waitFor`.
+configure({ asyncUtilTimeout: 8000 });
 
 // jsdom no implementa scrollTo (lo llama la restauración del scroll del router).
 window.scrollTo = () => {};

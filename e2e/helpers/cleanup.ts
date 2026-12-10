@@ -43,6 +43,8 @@ async function withAdmin(action: (api: APIRequestContext) => Promise<void>): Pro
 export interface TestEvent {
   id: string;
   name: string;
+  /** El enlace del evento (`/evento/<slug>`), que genera el backend a partir del nombre. */
+  slug: string;
 }
 
 /** Crea un evento por API (con la fecha `YYYY-MM-DD`). Lanza si no puede: la prueba no tiene sentido sin él. */
@@ -52,8 +54,8 @@ export async function createEventByApi(name: string, eventDate: string): Promise
   try {
     const response = await api.post('/api/eventos', { data: { name, eventDate } });
     if (!response.ok()) throw new Error(`No se pudo crear el evento: ${response.status()}`);
-    const body = (await response.json()) as ApiEnvelope<{ evento: { id: string } }>;
-    return { id: body.data.evento.id, name };
+    const body = (await response.json()) as ApiEnvelope<{ evento: { id: string; slug: string } }>;
+    return { id: body.data.evento.id, name, slug: body.data.evento.slug };
   } finally {
     await api.dispose();
   }
@@ -72,6 +74,31 @@ export async function addParticipantByApi(
       data: { name, identidad },
     });
     if (!response.ok()) throw new Error(`No se pudo agregar al participante: ${response.status()}`);
+  } finally {
+    await api.dispose();
+  }
+}
+
+/**
+ * La asistencia (`invitado` o `presente`) de una persona en la lista de un evento, por la API del
+ * Admin; `null` si no está en la lista. Sirve para comprobar que entrar al evento no marca presente.
+ */
+export async function getAttendanceByApi(
+  eventoId: string,
+  identidad: string,
+): Promise<string | null> {
+  const api = await adminContext();
+  if (!api) throw new Error('Faltan E2E_ADMIN_USERNAME y E2E_ADMIN_PASSWORD (o el login falló).');
+  try {
+    const response = await api.get(`/api/eventos/${eventoId}/participantes`, {
+      params: { buscar: identidad },
+    });
+    if (!response.ok()) throw new Error(`No se pudo leer la lista: ${response.status()}`);
+    const body = (await response.json()) as ApiEnvelope<{
+      participantes: { asistencia: string; persona: { identidad: string } }[];
+    }>;
+    const found = body.data.participantes.find((item) => item.persona.identidad === identidad);
+    return found?.asistencia ?? null;
   } finally {
     await api.dispose();
   }

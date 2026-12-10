@@ -58,6 +58,10 @@ async function loginAndOpen(page: Page, evento: TestEvent): Promise<void> {
   await expect(page).toHaveURL(new RegExp(`/admin/participantes\\?evento=${evento.id}`));
   await expect(page.getByRole('heading', { level: 1, name: 'Participantes' })).toBeVisible();
   await expect(page.getByLabel('Evento', { exact: true })).toHaveValue(evento.id);
+  // Los avisos (Sonner) se apilan abajo a la derecha y, en 390 px, tapan los botones de la lista
+  // (sobre todo con la máquina cargada, donde tardan más en irse). Siguen visibles para las
+  // aserciones, pero dejan pasar los clics.
+  await page.addStyleTag({ content: '[data-sonner-toast] { pointer-events: none !important; }' });
 }
 
 async function searchFor(page: Page, text: string): Promise<void> {
@@ -77,6 +81,9 @@ test('participantes: agregar, buscar, editar, pasar lista, excluir e incluir y q
   page,
   isMobile,
 }) => {
+  // Son ~25 pasos con búsquedas con debounce: sola tarda ~11 s, pero con los 8 workers en paralelo
+  // (todo el e2e comparte el mismo Vite y el mismo backend) pasa de los 30 s por defecto.
+  test.slow();
   const evento = await newEvent(isMobile);
   const identidad = randomIdentidad();
   const name = `Prueba ${randomWord()}`;

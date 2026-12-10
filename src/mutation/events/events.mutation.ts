@@ -33,7 +33,7 @@ export function useUpdateEventMutation() {
     meta: { showToast: false },
     onSuccess: async ({ warnings }) => {
       toast.success('Evento actualizado');
-      // El aviso de la API (cambió la dirección): un Sonner aparte, que dura más.
+      // El aviso de la API (cambió el enlace): un Sonner aparte, que dura más.
       for (const warning of warnings) toast.warning(warning, { duration: 10_000 });
       await invalidate();
     },

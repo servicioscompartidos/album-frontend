@@ -78,7 +78,9 @@ test('registro en /: formulario, error, entrar, listado y recargar', async ({ pa
   await expect(page.getByRole('heading', { level: 1, name: 'Álbumes' })).toBeVisible();
   await expect(page.getByText('Hola, Ana')).toBeVisible();
   await expect(
-    page.getByText('Todavía no hay álbumes. Cuando haya un evento, aparece acá.'),
+    page.getByText(
+      'Todavía no estás en ningún evento. Cuando el organizador te agregue a uno, aparece acá.',
+    ),
   ).toBeVisible();
   await expect(page).toHaveURL(/\/$/);
 
@@ -89,12 +91,16 @@ test('registro en /: formulario, error, entrar, listado y recargar', async ({ pa
 });
 
 test('una página del evento sin registro lleva a / y, al registrarse, vuelve', async ({ page }) => {
-  await page.goto('/evento/demo/album');
-  await expect(page).toHaveURL(/\/\?redirect=%2Fevento%2Fdemo%2Falbum$/);
+  // Un evento que no existe: al volver, la página del evento responde "ya no está disponible".
+  const slug = `no-existe-${Math.random().toString(36).slice(2, 10)}`;
+  await page.goto(`/evento/${slug}/album`);
+  await expect(page).toHaveURL(new RegExp(`/\\?redirect=%2Fevento%2F${slug}%2Falbum$`));
   await expect(page.getByRole('heading', { level: 1, name: 'Registro' })).toBeVisible();
 
   const identidad = randomIdentidad();
   await register(page, 'Beto Prueba', identidad);
-  await expect(page).toHaveURL(/\/evento\/demo\/album$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Álbum' })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/evento/${slug}/album$`));
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Este evento ya no está disponible' }),
+  ).toBeVisible();
 });

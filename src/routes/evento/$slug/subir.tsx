@@ -3,7 +3,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { ComingSoon } from '@/components/coming-soon';
 import { pageTitle } from '@/lib/page-title';
 
-export const Route = createFileRoute('/_public/evento/$slug/subir')({
+export const Route = createFileRoute('/evento/$slug/subir')({
   head: () => pageTitle('Subir fotos'),
   component: RouteComponent,
 });

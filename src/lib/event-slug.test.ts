@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { sanitizeSlugInput, slugify } from '@/lib/event-slug';
 
 describe('slugify', () => {
-  it('genera la dirección como el backend', () => {
+  it('genera el enlace como el backend', () => {
     expect(slugify('Fiesta de Fin de Año 2026')).toBe('fiesta-de-fin-de-ano-2026');
   });
 

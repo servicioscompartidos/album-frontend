@@ -25,11 +25,8 @@ describe('ruteo', () => {
   });
 
   it.each([
-    ['/evento/fiesta-2026', 'Registro'],
-    ['/evento/fiesta-2026/boleto', 'Boleto'],
-    ['/evento/fiesta-2026/album', 'Álbum'],
-    ['/evento/fiesta-2026/subir', 'Subir fotos'],
-    ['/evento/fiesta-2026/presentacion', 'Presentación'],
+    ['/evento/fiesta-de-fin-de-ano/subir', 'Subir fotos'],
+    ['/evento/fiesta-de-fin-de-ano/presentacion', 'Presentación'],
     ['/f/abc123', 'Foto'],
     ['/admin/eventos/7/fotos', 'Moderación de fotos'],
     ['/admin/rifas', 'Rifas'],

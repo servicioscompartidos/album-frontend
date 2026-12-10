@@ -24,13 +24,13 @@ export async function get(id: string, signal?: AbortSignal): Promise<EventoData>
   return parseApiData(eventoDataSchema, response);
 }
 
-/** POST /api/eventos (201). 409 si la dirección ya existe. */
+/** POST /api/eventos (201). 409 si el enlace ya existe. */
 export async function create(body: EventoBody): Promise<SavedEvento> {
   const response = await api.post<unknown>('/eventos', body);
   return toSaved(parseApiResponse(eventoDataSchema, response));
 }
 
-/** PATCH /api/eventos/:id. `warnings` trae el aviso si cambió la dirección. */
+/** PATCH /api/eventos/:id. `warnings` trae el aviso si cambió el enlace. */
 export async function update(id: string, body: Partial<EventoBody>): Promise<SavedEvento> {
   const response = await api.patch<unknown>(`/eventos/${id}`, body satisfies EventoPatchBody);
   return toSaved(parseApiResponse(eventoDataSchema, response));

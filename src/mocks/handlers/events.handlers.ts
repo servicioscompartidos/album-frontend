@@ -111,7 +111,7 @@ const notFound = () =>
   fail(404, 'Evento no encontrado', 'Puede que lo hayan eliminado. Actualizá la lista.');
 
 const slugTaken = () =>
-  fail(409, 'Slug repetido', 'Ya hay un evento con esa dirección. Elegí otra.', {
+  fail(409, 'Slug repetido', 'Ya hay un evento con ese enlace. Elegí otro.', {
     path: ['slug'],
   });
 
@@ -196,7 +196,7 @@ export const updateEventHandler = http.patch('/api/eventos/:id', async ({ params
     'Evento actualizado.',
     { evento: updated },
     slugChanged
-      ? ['La dirección del evento cambió: los QR impresos antes dejan de funcionar.']
+      ? ['El enlace del evento cambió: los QR impresos antes dejan de funcionar.']
       : undefined,
   );
 });

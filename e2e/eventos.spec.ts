@@ -56,7 +56,7 @@ test('eventos: crear, ver en la lista, abrir el QR y descargar el PNG, editar la
   try {
     await loginAndOpenEvents(page);
 
-    // Crear: la vista previa muestra la dirección que se generaría.
+    // Crear: la vista previa muestra el enlace que se generaría.
     await page.getByRole('button', { name: 'Nuevo evento' }).click();
     const form = page.getByRole('dialog', { name: 'Nuevo evento' });
     await form.getByLabel('Nombre').fill(name);
@@ -66,20 +66,20 @@ test('eventos: crear, ver en la lista, abrir el QR y descargar el PNG, editar la
     await form.getByRole('button', { name: 'Crear evento' }).click();
     await expect(page.getByText('Evento creado').first()).toBeVisible();
 
-    // En la lista, con la fecha en español y la dirección pública.
+    // En la lista, con la fecha en español y el enlace público.
     const item = page.getByText(name, { exact: true });
     await expect(item).toBeVisible();
     await expect(page.getByText(`/evento/${slug}`, { exact: true })).toBeVisible();
     await expect(page.getByText(`${day} de marzo de 2027`)).toBeVisible();
 
-    // La misma dirección otra vez: 409 en el campo.
+    // El mismo enlace otra vez: 409 en el campo.
     await page.getByRole('button', { name: 'Nuevo evento' }).click();
     const again = page.getByRole('dialog', { name: 'Nuevo evento' });
     await again.getByLabel('Nombre').fill(`Otro ${word}`);
     await again.getByLabel('Fecha').fill('2027-03-11');
     await again.getByLabel(/Enlace/).fill(slug);
     await again.getByRole('button', { name: 'Crear evento' }).click();
-    await expect(again.getByText('Ya hay un evento con esa dirección. Elegí otra.')).toBeVisible();
+    await expect(again.getByText('Ya hay un evento con ese enlace. Elegí otro.')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(again).toHaveCount(0);
 

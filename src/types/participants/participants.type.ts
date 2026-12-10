@@ -1,6 +1,9 @@
 import type { z } from 'zod';
 
 import type {
+  eventoParticipanteSchema,
+  eventoParticipanteDataSchema,
+  eventosParticipanteDataSchema,
   participanteMeDataSchema,
   participanteSchema,
   registroBodySchema,
@@ -15,3 +18,7 @@ export type RegistroFormValues = z.input<typeof registroFormSchema>;
 export type Participante = z.infer<typeof participanteSchema>;
 export type RegistroData = z.infer<typeof registroDataSchema>;
 export type ParticipanteMeData = z.infer<typeof participanteMeDataSchema>;
+/** Un evento de la lista del participante, con su boleto. */
+export type EventoParticipante = z.infer<typeof eventoParticipanteSchema>;
+export type MisEventosData = z.infer<typeof eventosParticipanteDataSchema>;
+export type MiEventoData = z.infer<typeof eventoParticipanteDataSchema>;

@@ -16,16 +16,16 @@ import { Route as EstadoRouteImport } from './routes/estado'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminPanelRouteImport } from './routes/admin/_panel'
 import { Route as AdminLoginRouteImport } from './routes/admin/login'
-import { Route as PublicEventoSlugRouteRouteImport } from './routes/_public/evento/$slug/route'
+import { Route as EventoSlugRouteRouteImport } from './routes/evento/$slug/route'
 import { Route as PublicFPhotoIdRouteImport } from './routes/_public/f/$photoId'
 import { Route as SorteoSorteoRifaIdRouteImport } from './routes/_sorteo/sorteo/$rifaId'
 import { Route as AdminPanelContactosRouteImport } from './routes/admin/_panel/contactos'
 import { Route as AdminPanelParticipantesRouteImport } from './routes/admin/_panel/participantes'
-import { Route as PublicEventoSlugIndexRouteImport } from './routes/_public/evento/$slug/index'
-import { Route as PublicEventoSlugAlbumRouteImport } from './routes/_public/evento/$slug/album'
-import { Route as PublicEventoSlugBoletoRouteImport } from './routes/_public/evento/$slug/boleto'
-import { Route as PublicEventoSlugPresentacionRouteImport } from './routes/_public/evento/$slug/presentacion'
-import { Route as PublicEventoSlugSubirRouteImport } from './routes/_public/evento/$slug/subir'
+import { Route as EventoSlugIndexRouteImport } from './routes/evento/$slug/index'
+import { Route as EventoSlugAlbumRouteImport } from './routes/evento/$slug/album'
+import { Route as EventoSlugBoletoRouteImport } from './routes/evento/$slug/boleto'
+import { Route as EventoSlugPresentacionRouteImport } from './routes/evento/$slug/presentacion'
+import { Route as EventoSlugSubirRouteImport } from './routes/evento/$slug/subir'
 import { Route as AdminPanelEventosIndexRouteImport } from './routes/admin/_panel/eventos/index'
 import { Route as AdminPanelRifasIndexRouteImport } from './routes/admin/_panel/rifas/index'
 import { Route as AdminPanelEventosIdFotosRouteImport } from './routes/admin/_panel/eventos/$id.fotos'
@@ -64,10 +64,10 @@ const AdminLoginRoute = AdminLoginRouteImport.update({
   path: '/admin/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PublicEventoSlugRouteRoute = PublicEventoSlugRouteRouteImport.update({
+const EventoSlugRouteRoute = EventoSlugRouteRouteImport.update({
   id: '/evento/$slug',
   path: '/evento/$slug',
-  getParentRoute: () => PublicRoute,
+  getParentRoute: () => rootRouteImport,
 } as any)
 const PublicFPhotoIdRoute = PublicFPhotoIdRouteImport.update({
   id: '/f/$photoId',
@@ -89,31 +89,30 @@ const AdminPanelParticipantesRoute = AdminPanelParticipantesRouteImport.update({
   path: '/participantes',
   getParentRoute: () => AdminPanelRoute,
 } as any)
-const PublicEventoSlugIndexRoute = PublicEventoSlugIndexRouteImport.update({
+const EventoSlugIndexRoute = EventoSlugIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => PublicEventoSlugRouteRoute,
+  getParentRoute: () => EventoSlugRouteRoute,
 } as any)
-const PublicEventoSlugAlbumRoute = PublicEventoSlugAlbumRouteImport.update({
+const EventoSlugAlbumRoute = EventoSlugAlbumRouteImport.update({
   id: '/album',
   path: '/album',
-  getParentRoute: () => PublicEventoSlugRouteRoute,
+  getParentRoute: () => EventoSlugRouteRoute,
 } as any)
-const PublicEventoSlugBoletoRoute = PublicEventoSlugBoletoRouteImport.update({
+const EventoSlugBoletoRoute = EventoSlugBoletoRouteImport.update({
   id: '/boleto',
   path: '/boleto',
-  getParentRoute: () => PublicEventoSlugRouteRoute,
+  getParentRoute: () => EventoSlugRouteRoute,
 } as any)
-const PublicEventoSlugPresentacionRoute =
-  PublicEventoSlugPresentacionRouteImport.update({
-    id: '/presentacion',
-    path: '/presentacion',
-    getParentRoute: () => PublicEventoSlugRouteRoute,
-  } as any)
-const PublicEventoSlugSubirRoute = PublicEventoSlugSubirRouteImport.update({
+const EventoSlugPresentacionRoute = EventoSlugPresentacionRouteImport.update({
+  id: '/presentacion',
+  path: '/presentacion',
+  getParentRoute: () => EventoSlugRouteRoute,
+} as any)
+const EventoSlugSubirRoute = EventoSlugSubirRouteImport.update({
   id: '/subir',
   path: '/subir',
-  getParentRoute: () => PublicEventoSlugRouteRoute,
+  getParentRoute: () => EventoSlugRouteRoute,
 } as any)
 const AdminPanelEventosIndexRoute = AdminPanelEventosIndexRouteImport.update({
   id: '/eventos/',
@@ -141,19 +140,19 @@ const AdminPanelRifasIdBloquesRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/estado': typeof EstadoRoute
+  '/evento/$slug': typeof EventoSlugRouteRouteWithChildren
   '/admin': typeof AdminPanelRouteWithChildren
   '/admin/login': typeof AdminLoginRoute
   '/admin/': typeof AdminIndexRoute
-  '/evento/$slug': typeof PublicEventoSlugRouteRouteWithChildren
   '/f/$photoId': typeof PublicFPhotoIdRoute
   '/sorteo/$rifaId': typeof SorteoSorteoRifaIdRoute
   '/admin/contactos': typeof AdminPanelContactosRoute
   '/admin/participantes': typeof AdminPanelParticipantesRoute
-  '/evento/$slug/album': typeof PublicEventoSlugAlbumRoute
-  '/evento/$slug/boleto': typeof PublicEventoSlugBoletoRoute
-  '/evento/$slug/presentacion': typeof PublicEventoSlugPresentacionRoute
-  '/evento/$slug/subir': typeof PublicEventoSlugSubirRoute
-  '/evento/$slug/': typeof PublicEventoSlugIndexRoute
+  '/evento/$slug/album': typeof EventoSlugAlbumRoute
+  '/evento/$slug/boleto': typeof EventoSlugBoletoRoute
+  '/evento/$slug/presentacion': typeof EventoSlugPresentacionRoute
+  '/evento/$slug/subir': typeof EventoSlugSubirRoute
+  '/evento/$slug/': typeof EventoSlugIndexRoute
   '/admin/eventos/': typeof AdminPanelEventosIndexRoute
   '/admin/rifas/': typeof AdminPanelRifasIndexRoute
   '/admin/eventos/$id/fotos': typeof AdminPanelEventosIdFotosRoute
@@ -168,11 +167,11 @@ export interface FileRoutesByTo {
   '/sorteo/$rifaId': typeof SorteoSorteoRifaIdRoute
   '/admin/contactos': typeof AdminPanelContactosRoute
   '/admin/participantes': typeof AdminPanelParticipantesRoute
-  '/evento/$slug/album': typeof PublicEventoSlugAlbumRoute
-  '/evento/$slug/boleto': typeof PublicEventoSlugBoletoRoute
-  '/evento/$slug/presentacion': typeof PublicEventoSlugPresentacionRoute
-  '/evento/$slug/subir': typeof PublicEventoSlugSubirRoute
-  '/evento/$slug': typeof PublicEventoSlugIndexRoute
+  '/evento/$slug/album': typeof EventoSlugAlbumRoute
+  '/evento/$slug/boleto': typeof EventoSlugBoletoRoute
+  '/evento/$slug/presentacion': typeof EventoSlugPresentacionRoute
+  '/evento/$slug/subir': typeof EventoSlugSubirRoute
+  '/evento/$slug': typeof EventoSlugIndexRoute
   '/admin/eventos': typeof AdminPanelEventosIndexRoute
   '/admin/rifas': typeof AdminPanelRifasIndexRoute
   '/admin/eventos/$id/fotos': typeof AdminPanelEventosIdFotosRoute
@@ -184,19 +183,19 @@ export interface FileRoutesById {
   '/_public': typeof PublicRouteWithChildren
   '/_sorteo': typeof SorteoRouteWithChildren
   '/estado': typeof EstadoRoute
+  '/evento/$slug': typeof EventoSlugRouteRouteWithChildren
   '/admin/_panel': typeof AdminPanelRouteWithChildren
   '/admin/login': typeof AdminLoginRoute
   '/admin/': typeof AdminIndexRoute
-  '/_public/evento/$slug': typeof PublicEventoSlugRouteRouteWithChildren
   '/_public/f/$photoId': typeof PublicFPhotoIdRoute
   '/_sorteo/sorteo/$rifaId': typeof SorteoSorteoRifaIdRoute
   '/admin/_panel/contactos': typeof AdminPanelContactosRoute
   '/admin/_panel/participantes': typeof AdminPanelParticipantesRoute
-  '/_public/evento/$slug/album': typeof PublicEventoSlugAlbumRoute
-  '/_public/evento/$slug/boleto': typeof PublicEventoSlugBoletoRoute
-  '/_public/evento/$slug/presentacion': typeof PublicEventoSlugPresentacionRoute
-  '/_public/evento/$slug/subir': typeof PublicEventoSlugSubirRoute
-  '/_public/evento/$slug/': typeof PublicEventoSlugIndexRoute
+  '/evento/$slug/album': typeof EventoSlugAlbumRoute
+  '/evento/$slug/boleto': typeof EventoSlugBoletoRoute
+  '/evento/$slug/presentacion': typeof EventoSlugPresentacionRoute
+  '/evento/$slug/subir': typeof EventoSlugSubirRoute
+  '/evento/$slug/': typeof EventoSlugIndexRoute
   '/admin/_panel/eventos/': typeof AdminPanelEventosIndexRoute
   '/admin/_panel/rifas/': typeof AdminPanelRifasIndexRoute
   '/admin/_panel/eventos/$id/fotos': typeof AdminPanelEventosIdFotosRoute
@@ -207,10 +206,10 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/estado'
+    | '/evento/$slug'
     | '/admin'
     | '/admin/login'
     | '/admin/'
-    | '/evento/$slug'
     | '/f/$photoId'
     | '/sorteo/$rifaId'
     | '/admin/contactos'
@@ -249,19 +248,19 @@ export interface FileRouteTypes {
     | '/_public'
     | '/_sorteo'
     | '/estado'
+    | '/evento/$slug'
     | '/admin/_panel'
     | '/admin/login'
     | '/admin/'
-    | '/_public/evento/$slug'
     | '/_public/f/$photoId'
     | '/_sorteo/sorteo/$rifaId'
     | '/admin/_panel/contactos'
     | '/admin/_panel/participantes'
-    | '/_public/evento/$slug/album'
-    | '/_public/evento/$slug/boleto'
-    | '/_public/evento/$slug/presentacion'
-    | '/_public/evento/$slug/subir'
-    | '/_public/evento/$slug/'
+    | '/evento/$slug/album'
+    | '/evento/$slug/boleto'
+    | '/evento/$slug/presentacion'
+    | '/evento/$slug/subir'
+    | '/evento/$slug/'
     | '/admin/_panel/eventos/'
     | '/admin/_panel/rifas/'
     | '/admin/_panel/eventos/$id/fotos'
@@ -273,6 +272,7 @@ export interface RootRouteChildren {
   PublicRoute: typeof PublicRouteWithChildren
   SorteoRoute: typeof SorteoRouteWithChildren
   EstadoRoute: typeof EstadoRoute
+  EventoSlugRouteRoute: typeof EventoSlugRouteRouteWithChildren
   AdminPanelRoute: typeof AdminPanelRouteWithChildren
   AdminLoginRoute: typeof AdminLoginRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -329,12 +329,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_public/evento/$slug': {
-      id: '/_public/evento/$slug'
+    '/evento/$slug': {
+      id: '/evento/$slug'
       path: '/evento/$slug'
       fullPath: '/evento/$slug'
-      preLoaderRoute: typeof PublicEventoSlugRouteRouteImport
-      parentRoute: typeof PublicRoute
+      preLoaderRoute: typeof EventoSlugRouteRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_public/f/$photoId': {
       id: '/_public/f/$photoId'
@@ -364,40 +364,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPanelParticipantesRouteImport
       parentRoute: typeof AdminPanelRoute
     }
-    '/_public/evento/$slug/': {
-      id: '/_public/evento/$slug/'
+    '/evento/$slug/': {
+      id: '/evento/$slug/'
       path: '/'
       fullPath: '/evento/$slug/'
-      preLoaderRoute: typeof PublicEventoSlugIndexRouteImport
-      parentRoute: typeof PublicEventoSlugRouteRoute
+      preLoaderRoute: typeof EventoSlugIndexRouteImport
+      parentRoute: typeof EventoSlugRouteRoute
     }
-    '/_public/evento/$slug/album': {
-      id: '/_public/evento/$slug/album'
+    '/evento/$slug/album': {
+      id: '/evento/$slug/album'
       path: '/album'
       fullPath: '/evento/$slug/album'
-      preLoaderRoute: typeof PublicEventoSlugAlbumRouteImport
-      parentRoute: typeof PublicEventoSlugRouteRoute
+      preLoaderRoute: typeof EventoSlugAlbumRouteImport
+      parentRoute: typeof EventoSlugRouteRoute
     }
-    '/_public/evento/$slug/boleto': {
-      id: '/_public/evento/$slug/boleto'
+    '/evento/$slug/boleto': {
+      id: '/evento/$slug/boleto'
       path: '/boleto'
       fullPath: '/evento/$slug/boleto'
-      preLoaderRoute: typeof PublicEventoSlugBoletoRouteImport
-      parentRoute: typeof PublicEventoSlugRouteRoute
+      preLoaderRoute: typeof EventoSlugBoletoRouteImport
+      parentRoute: typeof EventoSlugRouteRoute
     }
-    '/_public/evento/$slug/presentacion': {
-      id: '/_public/evento/$slug/presentacion'
+    '/evento/$slug/presentacion': {
+      id: '/evento/$slug/presentacion'
       path: '/presentacion'
       fullPath: '/evento/$slug/presentacion'
-      preLoaderRoute: typeof PublicEventoSlugPresentacionRouteImport
-      parentRoute: typeof PublicEventoSlugRouteRoute
+      preLoaderRoute: typeof EventoSlugPresentacionRouteImport
+      parentRoute: typeof EventoSlugRouteRoute
     }
-    '/_public/evento/$slug/subir': {
-      id: '/_public/evento/$slug/subir'
+    '/evento/$slug/subir': {
+      id: '/evento/$slug/subir'
       path: '/subir'
       fullPath: '/evento/$slug/subir'
-      preLoaderRoute: typeof PublicEventoSlugSubirRouteImport
-      parentRoute: typeof PublicEventoSlugRouteRoute
+      preLoaderRoute: typeof EventoSlugSubirRouteImport
+      parentRoute: typeof EventoSlugRouteRoute
     }
     '/admin/_panel/eventos/': {
       id: '/admin/_panel/eventos/'
@@ -430,34 +430,11 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface PublicEventoSlugRouteRouteChildren {
-  PublicEventoSlugAlbumRoute: typeof PublicEventoSlugAlbumRoute
-  PublicEventoSlugBoletoRoute: typeof PublicEventoSlugBoletoRoute
-  PublicEventoSlugPresentacionRoute: typeof PublicEventoSlugPresentacionRoute
-  PublicEventoSlugSubirRoute: typeof PublicEventoSlugSubirRoute
-  PublicEventoSlugIndexRoute: typeof PublicEventoSlugIndexRoute
-}
-
-const PublicEventoSlugRouteRouteChildren: PublicEventoSlugRouteRouteChildren = {
-  PublicEventoSlugAlbumRoute: PublicEventoSlugAlbumRoute,
-  PublicEventoSlugBoletoRoute: PublicEventoSlugBoletoRoute,
-  PublicEventoSlugPresentacionRoute: PublicEventoSlugPresentacionRoute,
-  PublicEventoSlugSubirRoute: PublicEventoSlugSubirRoute,
-  PublicEventoSlugIndexRoute: PublicEventoSlugIndexRoute,
-}
-
-const PublicEventoSlugRouteRouteWithChildren =
-  PublicEventoSlugRouteRoute._addFileChildren(
-    PublicEventoSlugRouteRouteChildren,
-  )
-
 interface PublicRouteChildren {
-  PublicEventoSlugRouteRoute: typeof PublicEventoSlugRouteRouteWithChildren
   PublicFPhotoIdRoute: typeof PublicFPhotoIdRoute
 }
 
 const PublicRouteChildren: PublicRouteChildren = {
-  PublicEventoSlugRouteRoute: PublicEventoSlugRouteRouteWithChildren,
   PublicFPhotoIdRoute: PublicFPhotoIdRoute,
 }
 
@@ -474,6 +451,26 @@ const SorteoRouteChildren: SorteoRouteChildren = {
 
 const SorteoRouteWithChildren =
   SorteoRoute._addFileChildren(SorteoRouteChildren)
+
+interface EventoSlugRouteRouteChildren {
+  EventoSlugAlbumRoute: typeof EventoSlugAlbumRoute
+  EventoSlugBoletoRoute: typeof EventoSlugBoletoRoute
+  EventoSlugPresentacionRoute: typeof EventoSlugPresentacionRoute
+  EventoSlugSubirRoute: typeof EventoSlugSubirRoute
+  EventoSlugIndexRoute: typeof EventoSlugIndexRoute
+}
+
+const EventoSlugRouteRouteChildren: EventoSlugRouteRouteChildren = {
+  EventoSlugAlbumRoute: EventoSlugAlbumRoute,
+  EventoSlugBoletoRoute: EventoSlugBoletoRoute,
+  EventoSlugPresentacionRoute: EventoSlugPresentacionRoute,
+  EventoSlugSubirRoute: EventoSlugSubirRoute,
+  EventoSlugIndexRoute: EventoSlugIndexRoute,
+}
+
+const EventoSlugRouteRouteWithChildren = EventoSlugRouteRoute._addFileChildren(
+  EventoSlugRouteRouteChildren,
+)
 
 interface AdminPanelRouteChildren {
   AdminPanelContactosRoute: typeof AdminPanelContactosRoute
@@ -502,6 +499,7 @@ const rootRouteChildren: RootRouteChildren = {
   PublicRoute: PublicRouteWithChildren,
   SorteoRoute: SorteoRouteWithChildren,
   EstadoRoute: EstadoRoute,
+  EventoSlugRouteRoute: EventoSlugRouteRouteWithChildren,
   AdminPanelRoute: AdminPanelRouteWithChildren,
   AdminLoginRoute: AdminLoginRoute,
   AdminIndexRoute: AdminIndexRoute,

@@ -14,6 +14,8 @@ import {
   participantesDataSchema,
 } from '@/schemas/participants/event-participants.schema';
 import {
+  eventoParticipanteDataSchema,
+  eventosParticipanteDataSchema,
   participanteMeDataSchema,
   registroDataSchema,
 } from '@/schemas/participants/participants.schema';
@@ -31,6 +33,8 @@ import type {
   SavedParticipante,
 } from '@/types/participants/event-participants.type';
 import type {
+  EventoParticipante,
+  MisEventosData,
   ParticipanteMeData,
   RegistroBody,
   RegistroData,
@@ -49,6 +53,23 @@ export async function register(body: RegistroBody): Promise<RegistroData> {
 export async function me(signal?: AbortSignal): Promise<ParticipanteMeData> {
   const response = await api.get<unknown>('/participantes/me', { signal });
   return parseApiData(participanteMeDataSchema, response);
+}
+
+/** GET /api/participantes/me/eventos: los eventos en cuya lista está la persona (más reciente primero). */
+export async function listMyEvents(signal?: AbortSignal): Promise<MisEventosData> {
+  const response = await api.get<unknown>('/participantes/me/eventos', { signal });
+  return parseApiData(eventosParticipanteDataSchema, response);
+}
+
+/**
+ * GET /api/participantes/me/eventos/:slug: entra a un evento con su boleto. 403 si la persona no
+ * está en la lista, 404 si el evento no existe (o el slug no es válido), 401 si el token no vale.
+ */
+export async function getMyEvent(slug: string, signal?: AbortSignal): Promise<EventoParticipante> {
+  const response = await api.get<unknown>(`/participantes/me/eventos/${encodeURIComponent(slug)}`, {
+    signal,
+  });
+  return parseApiData(eventoParticipanteDataSchema, response).evento;
 }
 
 // ---------------------------------------------------------------------------
