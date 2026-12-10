@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
 import { LogoUnoBadge } from '@/components/brand/logo-uno';
+import { UploadPill } from '@/components/evento/upload-pill';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDate } from '@/lib/format';
 import { formatTicket } from '@/lib/ticket';
@@ -51,6 +52,7 @@ export function EventLayout({
           </div>
           <TicketChip slug={evento.slug} boleto={evento.boleto} />
         </div>
+        <UploadPill slug={evento.slug} />
       </header>
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 md:px-8 md:py-10">{children}</main>
     </div>

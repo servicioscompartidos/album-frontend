@@ -19,13 +19,13 @@ describe('páginas del evento', () => {
     expect(router.state.location.search).toEqual({ redirect });
   });
 
-  it('con registro (y en la lista), la página pasa (subir sigue en "Próximamente")', async () => {
+  it('con registro (y en la lista), la página pasa (presentacion sigue en "Próximamente")', async () => {
     registerPhone();
-    const { router } = renderApp('/evento/fiesta-de-fin-de-ano/subir');
+    const { router } = renderApp('/evento/fiesta-de-fin-de-ano/presentacion');
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Subir fotos' }),
+      await screen.findByRole('heading', { level: 1, name: 'Presentación' }),
     ).toBeInTheDocument();
     expect(screen.getByText('Próximamente')).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/evento/fiesta-de-fin-de-ano/subir');
+    expect(router.state.location.pathname).toBe('/evento/fiesta-de-fin-de-ano/presentacion');
   });
 });

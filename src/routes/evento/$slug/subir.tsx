@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-import { ComingSoon } from '@/components/coming-soon';
 import { pageTitle } from '@/lib/page-title';
+import { EventoSubirPage } from '@/pages/evento-subir-page';
 
 export const Route = createFileRoute('/evento/$slug/subir')({
   head: () => pageTitle('Subir fotos'),
@@ -9,6 +9,6 @@ export const Route = createFileRoute('/evento/$slug/subir')({
 });
 
 function RouteComponent() {
-  const params = Route.useParams();
-  return <ComingSoon title="Subir fotos">Evento: {params.slug}</ComingSoon>;
+  const { slug } = Route.useParams();
+  return <EventoSubirPage slug={slug} />;
 }

@@ -36,10 +36,10 @@ function requestPath(url: string | undefined): string {
 }
 
 /**
- * Endpoints del participante (se autentican con el token de dispositivo). En adelante se suman
- * los de Fotos.
+ * Endpoints del participante (se autentican con el token de dispositivo): el registro y la
+ * entrada al evento, y el álbum (subir y editar fotos).
  */
-const PARTICIPANT_PATH_PREFIXES = ['/participantes'];
+const PARTICIPANT_PATH_PREFIXES = ['/participantes', '/album'];
 
 function isParticipantPath(path: string): boolean {
   return PARTICIPANT_PATH_PREFIXES.some(

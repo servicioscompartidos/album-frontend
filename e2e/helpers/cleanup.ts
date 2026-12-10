@@ -119,6 +119,17 @@ async function clearParticipants(api: APIRequestContext, eventoId: string): Prom
   }
 }
 
+/**
+ * Borra fotos por la API del Admin (`DELETE /api/fotos/:id`). Hay que hacerlo antes de limpiar la
+ * lista y el evento: una foto impide quitar a su autora de la lista y borrar el evento. Una foto que
+ * ya no está (404) no es error.
+ */
+export async function deletePhotosByApi(fotoIds: string[]): Promise<void> {
+  await withAdmin(async (api) => {
+    for (const fotoId of fotoIds) await api.delete(`/api/fotos/${fotoId}`);
+  });
+}
+
 /** Limpia la lista del evento de prueba (participantes) y borra el evento. */
 export async function deleteEventWithParticipants(eventoId: string): Promise<void> {
   await withAdmin(async (api) => {

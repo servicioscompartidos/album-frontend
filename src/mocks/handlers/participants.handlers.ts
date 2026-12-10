@@ -141,7 +141,7 @@ function newToken(): string {
 
 // --- Handlers ------------------------------------------------------------------
 
-const headers = { 'x-request-id': '4f3c2a1e-9b7d-4c1a-8e2f-0a1b2c3d4e5f' };
+export const headers = { 'x-request-id': '4f3c2a1e-9b7d-4c1a-8e2f-0a1b2c3d4e5f' };
 
 export const registroHandler = http.post('/api/participantes/registro', async ({ request }) => {
   const { limited, retryAfter } = countAttempt(Date.now());
@@ -242,7 +242,7 @@ export const eventNotAvailableBody = {
 } as const;
 
 /** Los eventos en cuya lista está la identidad, del más reciente al más viejo. */
-function listedEvents(identidad: string): EventoParticipante[] {
+export function listedEvents(identidad: string): EventoParticipante[] {
   if (identidad !== existingParticipante.identidad) return [];
   return [
     {
@@ -263,7 +263,7 @@ function listedEvents(identidad: string): EventoParticipante[] {
 }
 
 /** La persona del `X-Device-Token`, o `undefined` si no hay token o no lo emitió el mock. */
-function participanteOfRequest(request: Request): Participante | undefined {
+export function participanteOfRequest(request: Request): Participante | undefined {
   const token = request.headers.get('x-device-token') ?? '';
   const current = loadRegistry();
   const identidad = token ? current.tokens[token] : undefined;

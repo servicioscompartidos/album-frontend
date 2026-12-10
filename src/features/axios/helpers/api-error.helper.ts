@@ -1,4 +1,4 @@
-import { isAxiosError } from 'axios';
+import { isAxiosError, isCancel } from 'axios';
 
 import {
   apiErrorBodySchema,
@@ -98,4 +98,21 @@ export async function readBlobError(error: unknown): Promise<unknown> {
     }
   }
   return error;
+}
+
+/** ¿El request se canceló a propósito (`AbortController`)? */
+export function isRequestCancelled(error: unknown): boolean {
+  return isCancel(error);
+}
+
+/** Tope de lo que se le hace caso a `Retry-After` (una respuesta rara no deja dormida a la cola). */
+const MAX_RETRY_AFTER_MS = 120_000;
+
+/** Espera que pide el header `Retry-After` (forma numérica, en segundos) en milisegundos, o `null`. */
+export function getRetryAfterMs(error: unknown): number | null {
+  if (!isAxiosError(error)) return null;
+  const raw: unknown = error.response?.headers?.['retry-after'];
+  const seconds = typeof raw === 'string' || typeof raw === 'number' ? Number(raw) : Number.NaN;
+  if (!Number.isFinite(seconds) || seconds < 0) return null;
+  return Math.min(seconds * 1000, MAX_RETRY_AFTER_MS);
 }

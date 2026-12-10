@@ -1,9 +1,19 @@
-import { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from 'axios';
+import {
+  AxiosError,
+  AxiosHeaders,
+  CanceledError,
+  type InternalAxiosRequestConfig,
+  type RawAxiosResponseHeaders,
+} from 'axios';
 
 const config = (): InternalAxiosRequestConfig => ({ headers: new AxiosHeaders(), url: '/x' });
 
 /** Un AxiosError con respuesta (como el que lanza Axios ante un status ≥ 400). */
-export function axiosResponseError(status: number, data: unknown): AxiosError {
+export function axiosResponseError(
+  status: number,
+  data: unknown,
+  headers: RawAxiosResponseHeaders = {},
+): AxiosError {
   const requestConfig = config();
   return new AxiosError(
     `Request failed with status code ${status}`,
@@ -13,7 +23,7 @@ export function axiosResponseError(status: number, data: unknown): AxiosError {
     {
       status,
       statusText: '',
-      headers: {},
+      headers,
       config: requestConfig,
       data,
     },
@@ -33,4 +43,9 @@ export function apiErrorBody(
   data: unknown = null,
 ) {
   return { statusCode, title, message, success: false, data };
+}
+
+/** El error que lanza Axios cuando se aborta el request con un `AbortController`. */
+export function axiosCanceledError(): CanceledError<unknown> {
+  return new CanceledError();
 }

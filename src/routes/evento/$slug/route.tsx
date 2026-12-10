@@ -1,8 +1,11 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import {
   createFileRoute,
   Outlet,
   redirect,
+  useLocation,
+  useNavigate,
   useRouter,
   type ErrorComponentProps,
 } from '@tanstack/react-router';
@@ -44,6 +47,19 @@ export const Route = createFileRoute('/evento/$slug')({
 function EventRoute() {
   const { slug } = Route.useParams();
   const { data: evento } = useSuspenseQuery(myEventOptions(slug));
+  const navigate = useNavigate();
+  const href = useLocation({ select: (location) => location.href });
+  const registered = useParticipantStore((state) => Boolean(state.token));
+
+  // Un 401 de una subida (o de cualquier llamada del participante) borra el registro del
+  // teléfono: se vuelve al registro y, al registrarse, a esta página. Solo mientras la ruta sigue
+  // siendo del evento: la propia navegación a `/` cambia `href` antes de desmontar esta ruta.
+  useEffect(() => {
+    if (!registered && href.startsWith('/evento/')) {
+      void navigate({ to: '/', search: { redirect: href }, replace: true });
+    }
+  }, [registered, href, navigate]);
+
   return (
     <EventLayout evento={evento}>
       <Outlet />

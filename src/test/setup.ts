@@ -6,8 +6,10 @@ import { afterAll, afterEach, beforeAll } from 'vitest';
 import { resetAuthMock } from '@/mocks/handlers/auth.handlers';
 import { resetEventParticipantsMock } from '@/mocks/handlers/event-participants.handlers';
 import { resetEventsMock } from '@/mocks/handlers/events.handlers';
+import { resetPhotosMock } from '@/mocks/handlers/photos.handlers';
 import { resetParticipantsMock } from '@/mocks/handlers/participants.handlers';
 import { server } from '@/mocks/node';
+import { uploadRunner } from '@/features/uploads/upload-runner';
 import { useAuthStore } from '@/store/auth.store';
 import { useParticipantImportStore } from '@/store/participant-import.store';
 import { useModalUnauthorizedStore } from '@/store/modal-unauthorized.store';
@@ -48,6 +50,25 @@ if (!window.matchMedia) {
   });
 }
 
+// jsdom no decodifica imágenes (ni `createImageBitmap` ni `OffscreenCanvas`): se simulan, con una
+// foto de 800 x 600 que se "dibuja" a cualquier tamaño (el achicado real se prueba con un códec
+// falso en lib/image-prepare.test.ts).
+globalThis.createImageBitmap = () =>
+  Promise.resolve({ width: 800, height: 600, close: () => {} } as ImageBitmap);
+class FakeOffscreenCanvas {
+  constructor(
+    readonly width: number,
+    readonly height: number,
+  ) {}
+  getContext() {
+    return { fillStyle: '', fillRect: () => {}, drawImage: () => {} };
+  }
+  convertToBlob() {
+    return Promise.resolve(new Blob(['jpeg'], { type: 'image/jpeg' }));
+  }
+}
+globalThis.OffscreenCanvas = FakeOffscreenCanvas as unknown as typeof OffscreenCanvas;
+
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => {
   cleanup();
@@ -58,6 +79,8 @@ afterEach(() => {
   resetParticipantsMock();
   resetEventParticipantsMock();
   resetEventsMock();
+  resetPhotosMock();
+  uploadRunner.reset();
   useParticipantImportStore.getState().reset();
   useAuthStore.setState({ admin: null });
   useModalUnauthorizedStore.setState({ isOpen: false });
