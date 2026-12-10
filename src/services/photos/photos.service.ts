@@ -1,10 +1,17 @@
 import { parseApiData } from '@/features/axios/helpers/api-response.helper';
 import { api } from '@/features/axios/lib/axios.lib';
-import { albumConfigDataSchema, fotoDataSchema } from '@/schemas/photos/photos.schema';
+import {
+  albumConfigDataSchema,
+  albumPageDataSchema,
+  fotoDataSchema,
+  fotoDetalleDataSchema,
+} from '@/schemas/photos/photos.schema';
 import type {
   AlbumConfig,
+  AlbumPage,
   DescripcionBody,
   Foto,
+  FotoDetalle,
   UploadPhotoInput,
 } from '@/types/photos/photos.type';
 
@@ -56,4 +63,23 @@ export async function updateDescription(
     body,
   );
   return parseApiData(fotoDataSchema, response).foto;
+}
+
+/** GET /api/album/:slug/fotos: una página de fotos visibles, de la más nueva a la más vieja. */
+export async function listAlbum(
+  slug: string,
+  params: { cursor?: string | null; limite?: number },
+  signal?: AbortSignal,
+): Promise<AlbumPage> {
+  const response = await api.get<unknown>(`/album/${encodeURIComponent(slug)}/fotos`, {
+    params: { cursor: params.cursor ?? undefined, limite: params.limite },
+    signal,
+  });
+  return parseApiData(albumPageDataSchema, response);
+}
+
+/** GET /api/fotos/:fotoId: el detalle con las fotos vecinas (404 si no existe u oculta). */
+export async function getPhoto(fotoId: string, signal?: AbortSignal): Promise<FotoDetalle> {
+  const response = await api.get<unknown>(`/fotos/${encodeURIComponent(fotoId)}`, { signal });
+  return parseApiData(fotoDetalleDataSchema, response);
 }

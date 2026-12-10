@@ -200,7 +200,9 @@ describe('/ sin registro: formulario', () => {
     const { router } = renderApp('/?redirect=%2Fevento%2Ffiesta-de-fin-de-ano');
     // María López está en la lista de ese evento: entra a su álbum (el registro no cambia).
     await fillAndSubmit('María López', '0801199704643');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Álbum' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Fiesta de fin de año' }),
+    ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/evento/fiesta-de-fin-de-ano/album');
   });
 

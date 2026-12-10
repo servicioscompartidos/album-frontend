@@ -45,3 +45,39 @@ export const fotoSchema = z.object({
 
 /** `data` de POST /api/album/:slug/fotos (201, o 200 si es un reintento) y de PATCH .../:fotoId */
 export const fotoDataSchema = z.object({ foto: fotoSchema });
+
+/*
+ * Fase 2: álbum en tiempo real. Copiados de `album-backend/docs/api/contratos.md`, sección
+ * "Feature 3, fase 2: álbum en tiempo real" (que copia textual `src/modules/photos/validators.ts`
+ * del backend). Si el contrato cambia, se actualiza esta copia y los mocks de
+ * src/mocks/handlers/album.handlers.ts.
+ */
+export const ALBUM_PAGE_LIMIT = 30;
+
+/** `data` de GET /api/album/:slug/fotos */
+export const albumPageDataSchema = z.object({
+  fotos: z.array(fotoSchema),
+  siguienteCursor: z.string().nullable(),
+  total: z.number().int().min(0),
+  ultimoCambio: z.number().int().min(0),
+});
+
+/** `data` de GET /api/fotos/:fotoId */
+export const fotoDetalleDataSchema = z.object({
+  foto: fotoSchema,
+  evento: z.object({
+    slug: z.string(),
+    name: z.string(),
+    eventDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  }),
+  anteriorId: z.uuid().nullable(),
+  siguienteId: z.uuid().nullable(),
+  esMia: z.boolean(),
+});
+
+/** Eventos SSE de GET /api/album/:slug/eventos: `foto-nueva`, `foto-actualizada` y `foto-visible`. */
+export const albumFotoEventSchema = z.object({ foto: fotoSchema, total: z.number().int().min(0) });
+/** `foto-oculta` y `foto-eliminada`. */
+export const albumIdEventSchema = z.object({ id: z.uuid(), total: z.number().int().min(0) });
+/** `reset`: el servidor no puede reenviar lo perdido; su `id:` es el `ultimoCambio`. */
+export const albumResetSchema = z.object({ ultimoCambio: z.number().int().min(0) });

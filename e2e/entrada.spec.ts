@@ -64,8 +64,9 @@ test('QR: sin registro, el formulario; al registrarse entra al álbum con su bol
     // Entra al álbum del evento (la redirección reemplaza la entrada del historial) con el chip.
     await expect(page).toHaveURL(new RegExp(`/evento/${evento.slug}/album$`));
     await expect(page.getByRole('link', { name: 'Boleto #001' })).toBeVisible();
-    await expect(page.getByText(evento.name)).toBeVisible();
-    await expect(page.getByText('Acá van a aparecer las fotos del evento.')).toBeVisible();
+    // El nombre está en la cabecera y en el título del álbum: se mira el de la cabecera.
+    await expect(page.getByRole('banner').getByText(evento.name)).toBeVisible();
+    await expect(page.getByText('Todavía no hay fotos. ¡Subí la primera!')).toBeVisible();
 
     // El chip lleva al boleto en grande.
     await page.getByRole('link', { name: 'Boleto #001' }).click();

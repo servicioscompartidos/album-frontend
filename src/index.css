@@ -235,3 +235,18 @@
     animation: none;
   }
 }
+
+/* Foto nueva que entra arriba de la grilla (solo con movimiento permitido). */
+@keyframes foto-entra {
+  from {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@utility animate-foto-entra {
+  animation: foto-entra 0.35s ease-out;
+}

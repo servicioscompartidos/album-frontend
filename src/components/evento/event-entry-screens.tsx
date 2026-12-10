@@ -40,7 +40,17 @@ function MyAlbumsLink() {
  * `403 No estás en la lista`: el evento existe pero la identidad no está en su lista. La persona
  * puede registrarse con otra identidad ("Cambiar de persona") y vuelve al evento.
  */
-export function NotListedScreen({ slug, message }: { slug: string; message: string }) {
+export function NotListedScreen({
+  slug,
+  redirectTo,
+  message,
+}: {
+  /** El evento al que volver tras cambiar de persona. */
+  slug?: string;
+  /** O una ruta cualquiera (por ejemplo la foto de un QR). */
+  redirectTo?: string;
+  message: string;
+}) {
   const participante = useParticipantStore((state) => state.participante);
   const clear = useParticipantStore((state) => state.clear);
   const queryClient = useQueryClient();
@@ -49,7 +59,11 @@ export function NotListedScreen({ slug, message }: { slug: string; message: stri
   const changePerson = () => {
     clear();
     queryClient.removeQueries({ queryKey: participantKeys.all });
-    void navigate({ to: '/', search: { redirect: `/evento/${slug}` }, replace: true });
+    void navigate({
+      to: '/',
+      search: { redirect: redirectTo ?? `/evento/${slug ?? ''}` },
+      replace: true,
+    });
   };
 
   return (

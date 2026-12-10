@@ -26,7 +26,6 @@ describe('ruteo', () => {
 
   it.each([
     ['/evento/fiesta-de-fin-de-ano/presentacion', 'Presentación'],
-    ['/f/abc123', 'Foto'],
     ['/admin/eventos/7/fotos', 'Moderación de fotos'],
     ['/admin/rifas', 'Rifas'],
     ['/admin/rifas/3/bloques', 'Rifa: inventario y bloques'],
@@ -35,5 +34,10 @@ describe('ruteo', () => {
     renderApp(path);
     expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument();
     expect(screen.getByText('Próximamente')).toBeInTheDocument();
+  });
+
+  it('/f/<id> de una foto que no existe muestra "Esta foto ya no está disponible"', async () => {
+    renderApp('/f/abc123');
+    expect(await screen.findByText('Esta foto ya no está disponible')).toBeInTheDocument();
   });
 });

@@ -93,7 +93,7 @@ export const unavailableBody = {
 
 // --- Estado simulado ---------------------------------------------------------
 
-interface StoredPhoto {
+export interface StoredPhoto {
   foto: Foto;
   /** Identidad de quien la subió. */
   identidad: string;
@@ -101,7 +101,98 @@ interface StoredPhoto {
 }
 
 let byUploadId = new Map<string, StoredPhoto>();
-let byId = new Map<string, StoredPhoto>();
+export let byId = new Map<string, StoredPhoto>();
+/** Ocultas (solo las ve el Admin): no salen en el álbum ni en el detalle. */
+export let hiddenIds = new Set<string>();
+/** Registro de cambios del álbum (su `id` es el del evento SSE). */
+export let changes: AlbumMockChange[] = [];
+let changeSeq = 0;
+let photoSeq = 0;
+/** Quien está escuchando el stream (`/album/:slug/eventos`). */
+const subscribers = new Set<(change: AlbumMockChange | 'reset', slug?: string) => void>();
+
+export interface AlbumMockChange {
+  id: number;
+  slug: string;
+  type: 'foto-nueva' | 'foto-actualizada' | 'foto-oculta' | 'foto-visible' | 'foto-eliminada';
+  fotoId: string;
+  /** La foto en el momento del cambio (para `foto-nueva`, `-actualizada` y `-visible`). */
+  foto?: Foto;
+}
+
+/** Cantidad de fotos visibles de un evento. */
+export function visibleCount(slug: string): number {
+  return [...byId.values()].filter((item) => item.slug === slug && !hiddenIds.has(item.foto.id))
+    .length;
+}
+
+/** Último id del registro de cambios del evento (0 si no hay). */
+export function lastChangeOf(slug: string): number {
+  return changes.filter((change) => change.slug === slug).at(-1)?.id ?? 0;
+}
+
+/** Publica un cambio: lo guarda en el registro y avisa a quienes tienen el stream abierto. */
+export function publishChange(change: Omit<AlbumMockChange, 'id'>): AlbumMockChange {
+  changeSeq += 1;
+  const full = { ...change, id: changeSeq };
+  changes.push(full);
+  for (const subscriber of [...subscribers]) subscriber(full);
+  return full;
+}
+
+export function subscribeToChanges(
+  listener: (change: AlbumMockChange | 'reset', slug?: string) => void,
+): () => void {
+  subscribers.add(listener);
+  return () => subscribers.delete(listener);
+}
+
+/** Le dice a los streams abiertos de un evento que vuelvan a cargar el álbum (`reset`). */
+export function broadcastReset(slug: string): void {
+  for (const subscriber of [...subscribers]) subscriber('reset', slug);
+}
+
+/** Sube una foto "de otra persona" al evento (con su `foto-nueva`), como si la hubiera subido desde otro teléfono. */
+export function addPhotoMock(
+  slug: string,
+  autor = 'Ana Pérez',
+  descripcion: string | null = null,
+): Foto {
+  const stored = photoFor(autor, descripcion, 'otra-persona', slug);
+  byId.set(stored.foto.id, stored);
+  publishChange({ slug, type: 'foto-nueva', fotoId: stored.foto.id, foto: stored.foto });
+  return stored.foto;
+}
+
+/** Corta todos los streams abiertos (simula una caída de la conexión). */
+export const streamCutters = new Set<() => void>();
+export function cutAlbumStreams(): void {
+  for (const cut of [...streamCutters]) cut();
+}
+
+/** Los headers con los que llegó cada conexión al stream (las pruebas verifican token y `Last-Event-ID`). */
+export const streamRequests: Array<{
+  slug: string;
+  token: string | null;
+  lastEventId: string | null;
+}> = [];
+
+/** Fecha de creación de la foto número `n` (siempre creciente: la última subida es la más nueva). */
+function nextCreatedAt(): string {
+  photoSeq += 1;
+  return new Date(Date.parse('2026-12-20T20:00:00.000Z') + photoSeq * 1000).toISOString();
+}
+
+/** Mensajes ya listos para ordenar. */
+export function visibleFotos(slug: string): Foto[] {
+  return [...byId.values()]
+    .filter((item) => item.slug === slug && !hiddenIds.has(item.foto.id))
+    .map((item) => item.foto)
+    .sort((a, b) => {
+      const byDate = Date.parse(b.createdAt) - Date.parse(a.createdAt);
+      return byDate !== 0 ? byDate : a.id < b.id ? 1 : -1;
+    });
+}
 /** Cuántas subidas llegaron en total (las pruebas lo leen). */
 let receivedUploads: Array<{ uploadId: string; descripcion: string | null; slug: string }> = [];
 
@@ -109,7 +200,55 @@ let receivedUploads: Array<{ uploadId: string; descripcion: string | null; slug:
 export function resetPhotosMock(): void {
   byUploadId = new Map();
   byId = new Map();
+  hiddenIds = new Set();
+  changes = [];
+  changeSeq = 0;
+  photoSeq = 0;
   receivedUploads = [];
+  streamRequests.length = 0;
+  cutAlbumStreams();
+  subscribers.clear();
+}
+
+const AUTHORS = ['Ana Pérez', 'Luis Gómez', 'Marta Ruiz', 'Pedro Sosa', 'Lucía Díaz'];
+const SHAPES: Array<[number, number]> = [
+  [1200, 800],
+  [800, 1200],
+  [1000, 1000],
+  [1280, 720],
+  [900, 1200],
+];
+
+/**
+ * Siembra `count` fotos ya subidas (de varias personas, con proporciones distintas) en un evento,
+ * sin publicar cambios. Devuelve los ids de la más nueva a la más vieja.
+ */
+export function seedAlbum(
+  slug: string,
+  count: number,
+  options: { mineOf?: string } = {},
+): string[] {
+  const ids: string[] = [];
+  for (let index = 0; index < count; index += 1) {
+    const [ancho, alto] = SHAPES[index % SHAPES.length] ?? [1000, 1000];
+    const id = crypto.randomUUID();
+    const mine = options.mineOf !== undefined && index === count - 1;
+    byId.set(id, {
+      slug,
+      identidad: mine ? (options.mineOf ?? 'seed') : 'seed',
+      foto: {
+        id,
+        descripcion: index % 3 === 0 ? `Foto de prueba ${index + 1}` : null,
+        ancho,
+        alto,
+        autor: { nombre: AUTHORS[index % AUTHORS.length] ?? 'Ana Pérez' },
+        createdAt: nextCreatedAt(),
+        urls: { imagen: `/api/fotos/${id}/imagen`, miniatura: `/api/fotos/${id}/miniatura` },
+      },
+    });
+    ids.push(id);
+  }
+  return ids.reverse();
 }
 
 /** Los `POST` que llegaron al mock, en orden (con el `uploadId` y la descripción que viajaron). */
@@ -133,13 +272,13 @@ function photoFor(
       ancho: 1920,
       alto: 1280,
       autor: { nombre },
-      createdAt: '2026-12-20T20:15:42.123Z',
+      createdAt: nextCreatedAt(),
       urls: { imagen: `/api/fotos/${id}/imagen`, miniatura: `/api/fotos/${id}/miniatura` },
     },
   };
 }
 
-function ok(statusCode: number, title: string, message: string, data: unknown) {
+export function ok(statusCode: number, title: string, message: string, data: unknown) {
   return HttpResponse.json(
     { statusCode, title, message, success: true, data },
     { status: statusCode, headers },
@@ -147,7 +286,7 @@ function ok(statusCode: number, title: string, message: string, data: unknown) {
 }
 
 /** El orden del backend: 401 → 404 (slug sin evento) → 403 (no está en la lista) → el resto. */
-function checkAccess(request: Request, slug: string) {
+export function checkAccess(request: Request, slug: string) {
   const participante = participanteOfRequest(request);
   if (!participante) {
     return { error: HttpResponse.json(participanteMeUnauthorizedBody, { status: 401, headers }) };
@@ -215,6 +354,7 @@ export const uploadPhotoHandler = http.post(
     const stored = photoFor(participante.name, descripcion, participante.identidad, slug);
     byUploadId.set(uploadId, stored);
     byId.set(stored.foto.id, stored);
+    publishChange({ slug, type: 'foto-nueva', fotoId: stored.foto.id, foto: stored.foto });
     return ok(201, 'Foto compartida', 'Tu foto ya está en el álbum.', { foto: stored.foto });
   },
 );
@@ -237,6 +377,7 @@ export const updatePhotoDescriptionHandler = http.patch(
     const raw = body?.descripcion;
     const descripcion = typeof raw === 'string' && raw.trim() !== '' ? raw.trim() : null;
     stored.foto = { ...stored.foto, descripcion };
+    publishChange({ slug, type: 'foto-actualizada', fotoId, foto: stored.foto });
     return ok(200, 'Descripción guardada', 'Guardamos la descripción de tu foto.', {
       foto: stored.foto,
     });
@@ -248,6 +389,8 @@ export const deletePhotoHandler = http.delete('/api/fotos/:fotoId', ({ params })
   const stored = byId.get(fotoId);
   if (!stored) return HttpResponse.json(photoNotFoundBody, { status: 404, headers });
   byId.delete(fotoId);
+  hiddenIds.delete(fotoId);
+  publishChange({ slug: stored.slug, type: 'foto-eliminada', fotoId });
   for (const [uploadId, item] of byUploadId) if (item === stored) byUploadId.delete(uploadId);
   return ok(200, 'Foto eliminada', 'La foto se eliminó del álbum.', null);
 });
@@ -292,6 +435,22 @@ export const flakyUploadHandler = (failures: number) => {
     return undefined;
   });
 };
+
+/** El Admin oculta una foto (la fase 3 trae el endpoint): sale del álbum y el canal avisa. */
+export function hidePhotoMock(fotoId: string): void {
+  const stored = byId.get(fotoId);
+  if (!stored || hiddenIds.has(fotoId)) return;
+  hiddenIds.add(fotoId);
+  publishChange({ slug: stored.slug, type: 'foto-oculta', fotoId });
+}
+
+/** El Admin vuelve a mostrar una foto oculta. */
+export function showPhotoMock(fotoId: string): void {
+  const stored = byId.get(fotoId);
+  if (!stored || !hiddenIds.has(fotoId)) return;
+  hiddenIds.delete(fotoId);
+  publishChange({ slug: stored.slug, type: 'foto-visible', fotoId, foto: stored.foto });
+}
 
 export const photosHandlers = [
   albumConfigHandler,

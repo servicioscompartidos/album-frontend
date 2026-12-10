@@ -1,3 +1,4 @@
+import { albumHandlers } from '@/mocks/handlers/album.handlers';
 import { authHandlers } from '@/mocks/handlers/auth.handlers';
 import { eventParticipantsHandlers } from '@/mocks/handlers/event-participants.handlers';
 import { eventsHandlers } from '@/mocks/handlers/events.handlers';
@@ -12,4 +13,5 @@ export const handlers = [
   ...eventParticipantsHandlers,
   ...eventsHandlers,
   ...photosHandlers,
+  ...albumHandlers,
 ];

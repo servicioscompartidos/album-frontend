@@ -3,6 +3,9 @@ import { cleanup, configure } from '@testing-library/react';
 import { toast } from 'sonner';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 
+import { closeAllAlbumStreams } from '@/features/album/album-stream';
+import { FakeIntersectionObserver } from '@/test/intersection-observer';
+import { useAlbumLiveStore } from '@/store/album-live.store';
 import { resetAuthMock } from '@/mocks/handlers/auth.handlers';
 import { resetEventParticipantsMock } from '@/mocks/handlers/event-participants.handlers';
 import { resetEventsMock } from '@/mocks/handlers/events.handlers';
@@ -69,6 +72,11 @@ class FakeOffscreenCanvas {
 }
 globalThis.OffscreenCanvas = FakeOffscreenCanvas as unknown as typeof OffscreenCanvas;
 
+// jsdom no implementa IntersectionObserver (el scroll infinito del álbum): se simula y la prueba
+// decide cuándo "aparece" el final de la grilla (`FakeIntersectionObserver.intersectAll()`).
+globalThis.IntersectionObserver =
+  FakeIntersectionObserver as unknown as typeof IntersectionObserver;
+
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => {
   cleanup();
@@ -81,6 +89,14 @@ afterEach(() => {
   resetEventsMock();
   resetPhotosMock();
   uploadRunner.reset();
+  closeAllAlbumStreams();
+  useAlbumLiveStore.setState({
+    atTop: true,
+    pendingBySlug: {},
+    statusBySlug: {},
+    goneIds: [],
+    fromAlbum: false,
+  });
   useParticipantImportStore.getState().reset();
   useAuthStore.setState({ admin: null });
   useModalUnauthorizedStore.setState({ isOpen: false });

@@ -21,8 +21,9 @@ describe('entrada al evento: layout con el chip del boleto', () => {
     renderApp(`/evento/${TODAY_EVENT_SLUG}/album`);
     const chip = await screen.findByRole('link', { name: 'Boleto #012' });
     expect(chip).toHaveAttribute('href', `/evento/${TODAY_EVENT_SLUG}/boleto`);
-    expect(screen.getByText('Fiesta de fin de año')).toBeInTheDocument();
-    expect(screen.getByText(/\d{1,2} de \w+ de \d{4}/)).toBeInTheDocument();
+    // El nombre está en la cabecera y en el título del álbum; la fecha, también en los dos.
+    expect(screen.getAllByText('Fiesta de fin de año')).toHaveLength(2);
+    expect(screen.getAllByText(/\d{1,2} de \w+ de \d{4}/).length).toBeGreaterThan(0);
   });
 
   it('manda el X-Device-Token al entrar al evento', async () => {
@@ -62,9 +63,11 @@ describe('/evento/$slug', () => {
   it('redirige al álbum con replace (el botón atrás no vuelve a la redirección)', async () => {
     registerPhone();
     const { router } = renderApp(`/evento/${TODAY_EVENT_SLUG}`);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Álbum' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Fiesta de fin de año' }),
+    ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(`/evento/${TODAY_EVENT_SLUG}/album`);
-    expect(screen.getByText('Acá van a aparecer las fotos del evento.')).toBeInTheDocument();
+    expect(await screen.findByText('Todavía no hay fotos. ¡Subí la primera!')).toBeInTheDocument();
     expect(screen.queryByText('Próximamente')).not.toBeInTheDocument();
     // Una sola entrada en el historial: no queda la redirección detrás.
     expect(router.history.length).toBe(1);

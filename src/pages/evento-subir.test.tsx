@@ -361,7 +361,9 @@ describe('álbum: botón "Subir fotos"', () => {
   it('lleva a /evento/$slug/subir', async () => {
     registerPhone();
     const { router } = renderApp(`/evento/${TODAY_EVENT_SLUG}/album`);
-    const button = await screen.findByRole('link', { name: 'Subir fotos' });
+    // Con el álbum vacío el botón es el del aviso (el de escritorio de la cabecera es otro).
+    await screen.findByText('Todavía no hay fotos. ¡Subí la primera!');
+    const button = screen.getAllByRole('link', { name: 'Subir fotos' }).at(-1)!;
     expect(button).toHaveAttribute('href', SUBIR);
     await userEvent.setup().click(button);
     expect(
