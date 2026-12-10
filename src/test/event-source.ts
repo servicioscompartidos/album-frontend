@@ -40,6 +40,12 @@ export class FakeEventSource {
     this.listeners.get(type)?.forEach((listener) => listener(event));
   }
 
+  /** Simula que la conexión se abrió. */
+  open(): void {
+    this.readyState = FakeEventSource.OPEN;
+    this.listeners.get('open')?.forEach((listener) => listener(new Event('open')));
+  }
+
   /** Simula un error de conexión: `closed` = el navegador ya no reconecta. */
   fail(closed: boolean): void {
     this.readyState = closed ? FakeEventSource.CLOSED : FakeEventSource.CONNECTING;

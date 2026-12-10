@@ -95,6 +95,8 @@ export const unavailableBody = {
 
 export interface StoredPhoto {
   foto: Foto;
+  /** Boleto de quien la subió (lo ve el Admin: `Ana Torres · #047`). */
+  boleto: number;
   /** Identidad de quien la subió. */
   identidad: string;
   slug: string;
@@ -197,7 +199,14 @@ export function visibleFotos(slug: string): Foto[] {
 let receivedUploads: Array<{ uploadId: string; descripcion: string | null; slug: string }> = [];
 
 /** Vuelve al estado inicial (sin fotos). */
+/** La sesión del Admin de los endpoints de moderación (`false`: responden 401). */
+export let adminSessionOpen = true;
+export function setAdminPhotosSession(open: boolean): void {
+  adminSessionOpen = open;
+}
+
 export function resetPhotosMock(): void {
+  adminSessionOpen = true;
   byUploadId = new Map();
   byId = new Map();
   hiddenIds = new Set();
@@ -235,6 +244,7 @@ export function seedAlbum(
     const mine = options.mineOf !== undefined && index === count - 1;
     byId.set(id, {
       slug,
+      boleto: (index % 40) + 1,
       identidad: mine ? (options.mineOf ?? 'seed') : 'seed',
       foto: {
         id,
@@ -266,6 +276,7 @@ function photoFor(
   return {
     identidad,
     slug,
+    boleto: 12,
     foto: {
       id,
       descripcion,

@@ -5,13 +5,18 @@ import {
   albumPageDataSchema,
   fotoDataSchema,
   fotoDetalleDataSchema,
+  fotosAdminDataSchema,
+  visibilidadDataSchema,
 } from '@/schemas/photos/photos.schema';
 import type {
   AlbumConfig,
   AlbumPage,
   DescripcionBody,
   Foto,
+  FotoAdmin,
   FotoDetalle,
+  FotosAdminData,
+  PhotoState,
   UploadPhotoInput,
 } from '@/types/photos/photos.type';
 
@@ -82,4 +87,36 @@ export async function listAlbum(
 export async function getPhoto(fotoId: string, signal?: AbortSignal): Promise<FotoDetalle> {
   const response = await api.get<unknown>(`/fotos/${encodeURIComponent(fotoId)}`, { signal });
   return parseApiData(fotoDetalleDataSchema, response);
+}
+
+// --- Admin: moderación -------------------------------------------------------
+
+/** GET /api/eventos/:eventoId/fotos (Admin): las fotos del evento, visibles y ocultas, con cursor. */
+export async function listAdminPhotos(
+  eventoId: string,
+  params: { estado?: PhotoState; cursor?: string | null; limite?: number },
+  signal?: AbortSignal,
+): Promise<FotosAdminData> {
+  const response = await api.get<unknown>(`/eventos/${encodeURIComponent(eventoId)}/fotos`, {
+    params: {
+      estado: params.estado === 'todas' ? undefined : params.estado,
+      cursor: params.cursor ?? undefined,
+      limite: params.limite,
+    },
+    signal,
+  });
+  return parseApiData(fotosAdminDataSchema, response);
+}
+
+/** PUT /api/fotos/:fotoId/visibilidad (Admin): oculta o vuelve a mostrar (idempotente). */
+export async function setPhotoVisibility(fotoId: string, oculta: boolean): Promise<FotoAdmin> {
+  const response = await api.put<unknown>(`/fotos/${encodeURIComponent(fotoId)}/visibilidad`, {
+    oculta,
+  });
+  return parseApiData(visibilidadDataSchema, response).foto;
+}
+
+/** DELETE /api/fotos/:fotoId (Admin): elimina la foto para siempre (fila y archivos). */
+export async function deletePhoto(fotoId: string): Promise<void> {
+  await api.delete(`/fotos/${encodeURIComponent(fotoId)}`);
 }

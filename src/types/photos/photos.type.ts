@@ -1,6 +1,11 @@
 import type { z } from 'zod';
 
 import type {
+  adminFotoEventSchema,
+  fotoAdminSchema,
+  fotosAdminDataSchema,
+  PHOTO_STATES,
+  resumenFotosSchema,
   albumConfigDataSchema,
   albumFotoEventSchema,
   albumIdEventSchema,
@@ -39,4 +44,21 @@ export interface UploadPhotoInput {
   signal?: AbortSignal;
   /** Avance de la subida, de 0 a 100. */
   onProgress?: (percent: number) => void;
+}
+
+export type FotoAdmin = z.infer<typeof fotoAdminSchema>;
+export type ResumenFotos = z.infer<typeof resumenFotosSchema>;
+export type FotosAdminData = z.infer<typeof fotosAdminDataSchema>;
+export type AdminFotoEvent = z.infer<typeof adminFotoEventSchema>;
+/** Filtro de la lista del Admin. */
+export type PhotoState = (typeof PHOTO_STATES)[number];
+/**
+ * Un cambio del canal del Admin, normalizado: `foto` viene en todos menos (a veces) en
+ * `foto-oculta` y en `foto-eliminada`, que pueden traer solo el `id`.
+ */
+export interface AdminChange {
+  type: 'foto-nueva' | 'foto-actualizada' | 'foto-visible' | 'foto-oculta' | 'foto-eliminada';
+  id: string;
+  foto: FotoAdmin | null;
+  /** Cantidad de fotos visibles después del cambio. */
 }

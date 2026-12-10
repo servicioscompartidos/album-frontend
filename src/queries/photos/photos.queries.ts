@@ -1,13 +1,18 @@
+import type { PhotoState } from '@/types/photos/photos.type';
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
 
-import { ALBUM_PAGE_LIMIT } from '@/schemas/photos/photos.schema';
-import { getConfig, getPhoto, listAlbum } from '@/services/photos/photos.service';
+import { ADMIN_PAGE_LIMIT, ALBUM_PAGE_LIMIT } from '@/schemas/photos/photos.schema';
+import { getConfig, getPhoto, listAdminPhotos, listAlbum } from '@/services/photos/photos.service';
 
 /** Query keys de las fotos (único lugar donde se definen). */
 export const photoKeys = {
   all: ['photos'] as const,
   config: () => [...photoKeys.all, 'config'] as const,
   album: (slug: string) => [...photoKeys.all, 'album', slug] as const,
+  admin: (eventoId: string) => [...photoKeys.all, 'admin', eventoId] as const,
+  adminList: (eventoId: string, estado: PhotoState) =>
+    [...photoKeys.admin(eventoId), 'list', estado] as const,
+  adminSummary: (eventoId: string) => [...photoKeys.admin(eventoId), 'summary'] as const,
   detail: (fotoId: string) => [...photoKeys.all, 'detail', fotoId] as const,
 };
 
@@ -47,6 +52,41 @@ export function photoDetailOptions(fotoId: string) {
     queryFn: ({ signal }) => getPhoto(fotoId, signal),
     staleTime: 30_000,
     retry: false,
+    meta: { showToast: false },
+  });
+}
+
+/**
+ * La lista de moderación de un evento según el filtro, con cursor (de a 50). Como el álbum, no se
+ * refresca sola: el canal en vivo y las mutaciones la mantienen, así las filas no saltan.
+ */
+export function adminPhotosOptions(eventoId: string, estado: PhotoState) {
+  return infiniteQueryOptions({
+    queryKey: photoKeys.adminList(eventoId, estado),
+    queryFn: ({ pageParam, signal }) =>
+      listAdminPhotos(eventoId, { estado, cursor: pageParam, limite: ADMIN_PAGE_LIMIT }, signal),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.siguienteCursor,
+    staleTime: Infinity,
+    gcTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    meta: { showToast: false },
+  });
+}
+
+/**
+ * Los contadores del segmentado (`resumen`): una sola fuente para las tres listas. Se lee con una
+ * página de una foto y se vuelve a pedir cuando algo cambia (un evento en vivo o una mutación).
+ */
+export function adminSummaryOptions(eventoId: string) {
+  return queryOptions({
+    queryKey: photoKeys.adminSummary(eventoId),
+    queryFn: async ({ signal }) => {
+      const data = await listAdminPhotos(eventoId, { estado: 'todas', limite: 1 }, signal);
+      return { resumen: data.resumen, ultimoCambio: data.ultimoCambio };
+    },
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
     meta: { showToast: false },
   });
 }

@@ -81,3 +81,52 @@ export const albumFotoEventSchema = z.object({ foto: fotoSchema, total: z.number
 export const albumIdEventSchema = z.object({ id: z.uuid(), total: z.number().int().min(0) });
 /** `reset`: el servidor no puede reenviar lo perdido; su `id:` es el `ultimoCambio`. */
 export const albumResetSchema = z.object({ ultimoCambio: z.number().int().min(0) });
+
+/*
+ * Fase 3: moderación (Admin). Armado a partir de `docs/prompts/feature-3-fase-3-moderacion.md` del
+ * backend; el contrato "Feature 3, fase 3: moderación y ZIP" de `docs/api/contratos.md` es la
+ * fuente (si cambia, se actualiza esta copia y los mocks de moderation.handlers.ts).
+ */
+export const ADMIN_PAGE_LIMIT = 50;
+export const PHOTO_STATES = ['todas', 'visibles', 'ocultas'] as const;
+
+/** La foto como la ve el Admin: la de siempre más si está oculta y el boleto de su autor. */
+export const fotoAdminSchema = fotoSchema.extend({
+  autor: z.object({ nombre: z.string(), boleto: z.number().int().min(1) }),
+  oculta: z.boolean(),
+  ocultaEn: z.iso.datetime().nullable(),
+});
+
+export const resumenFotosSchema = z.object({
+  total: z.number().int().min(0),
+  visibles: z.number().int().min(0),
+  ocultas: z.number().int().min(0),
+});
+
+/** `data` de GET /api/eventos/:eventoId/fotos */
+export const fotosAdminDataSchema = z.object({
+  fotos: z.array(fotoAdminSchema),
+  siguienteCursor: z.string().nullable(),
+  resumen: resumenFotosSchema,
+  ultimoCambio: z.number().int().min(0),
+});
+
+/** Body de PUT /api/fotos/:fotoId/visibilidad */
+export const visibilidadBodySchema = z.object({ oculta: z.boolean() });
+
+/** `data` de PUT /api/fotos/:fotoId/visibilidad */
+export const visibilidadDataSchema = z.object({ foto: fotoAdminSchema });
+
+/** Eventos SSE del Admin (GET /api/eventos/:eventoId/fotos/eventos): `FotoAdmin` y `resumen` (no `total`). */
+export const adminFotoEventSchema = z.object({
+  foto: fotoAdminSchema,
+  resumen: resumenFotosSchema,
+});
+
+/** `foto-eliminada` del Admin. */
+export const adminIdEventSchema = z.object({ id: z.uuid(), resumen: resumenFotosSchema });
+
+/** Search params de `/admin/eventos/$id/fotos` (propios del frontend, no del contrato): el filtro. */
+export const moderacionSearchSchema = z.object({
+  estado: z.enum(PHOTO_STATES).optional().catch(undefined),
+});

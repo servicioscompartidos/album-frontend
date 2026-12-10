@@ -1,11 +1,12 @@
 import { queryOptions } from '@tanstack/react-query';
 
-import { downloadQr, list } from '@/services/events/events.service';
+import { downloadQr, get, list } from '@/services/events/events.service';
 
 /** Query keys de los eventos (único lugar donde se definen). */
 export const eventKeys = {
   all: ['events'] as const,
   lists: () => [...eventKeys.all, 'list'] as const,
+  detail: (id: string) => [...eventKeys.all, 'detail', id] as const,
   qr: (id: string) => [...eventKeys.all, 'qr', id] as const,
 };
 
@@ -26,5 +27,15 @@ export function eventQrOptions(id: string) {
     meta: { showToast: false },
     staleTime: 0,
     gcTime: 0,
+  });
+}
+
+/** Un evento por id (la pantalla de moderación). Un 404 lo maneja la pantalla. */
+export function eventDetailOptions(id: string) {
+  return queryOptions({
+    queryKey: eventKeys.detail(id),
+    queryFn: ({ signal }) => get(id, signal),
+    retry: false,
+    meta: { showToast: false },
   });
 }

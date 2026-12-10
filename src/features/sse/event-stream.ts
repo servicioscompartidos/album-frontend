@@ -46,10 +46,20 @@ export interface EventStreamOptions {
    * antes de abrir el stream): ya no se reconecta solo.
    */
   onClosed?: () => void;
+  /** La conexión se abrió (o se reabrió tras un corte). */
+  onOpen?: () => void;
+  /** Se cortó y el navegador va a reconectar solo (con el `Last-Event-ID` del último evento). */
+  onReconnecting?: () => void;
 }
 
 /** Abre el stream y devuelve la función que lo cierra (hay que llamarla al desmontar). */
-export function openEventStream({ path, events, onClosed }: EventStreamOptions): () => void {
+export function openEventStream({
+  path,
+  events,
+  onClosed,
+  onOpen,
+  onReconnecting,
+}: EventStreamOptions): () => void {
   const source = new EventSource(`${API_BASE_URL}${path}`, { withCredentials: true });
   let closed = false;
 
@@ -67,12 +77,18 @@ export function openEventStream({ path, events, onClosed }: EventStreamOptions):
     });
   }
 
+  source.addEventListener('open', () => {
+    if (!closed) onOpen?.();
+  });
+
   source.addEventListener('error', () => {
     if (closed) return;
     // CONNECTING: el navegador reintenta solo. CLOSED: no va a volver.
     if (source.readyState === EventSource.CLOSED) {
       closed = true;
       onClosed?.();
+    } else {
+      onReconnecting?.();
     }
   });
 

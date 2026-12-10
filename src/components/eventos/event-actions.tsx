@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { Link2, MoreVertical, Trash2, Users } from 'lucide-react';
+import { Images, Link2, MoreVertical, Trash2, Users } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -14,7 +14,7 @@ import type { Evento } from '@/types/events/events.type';
 
 const ITEM = 'min-h-11 text-base md:min-h-8 md:text-sm';
 
-/** Menú "Más acciones" de un evento: Ver participantes, Copiar enlace y Eliminar (Editar y QR van en la tarjeta). */
+/** Menú "Más acciones" de un evento: Ver participantes, Fotos, Copiar enlace y Eliminar (Editar y QR van en la tarjeta). */
 export function EventActions({
   evento,
   onDelete,
@@ -38,6 +38,11 @@ export function EventActions({
         <DropdownMenuItem className={ITEM} asChild>
           <Link to="/admin/participantes" search={{ evento: evento.id }}>
             <Users /> Ver participantes
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem className={ITEM} asChild>
+          <Link to="/admin/eventos/$id/fotos" params={{ id: evento.id }}>
+            <Images /> Fotos
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem

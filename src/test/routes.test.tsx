@@ -26,7 +26,6 @@ describe('ruteo', () => {
 
   it.each([
     ['/evento/fiesta-de-fin-de-ano/presentacion', 'Presentación'],
-    ['/admin/eventos/7/fotos', 'Moderación de fotos'],
     ['/admin/rifas', 'Rifas'],
     ['/admin/rifas/3/bloques', 'Rifa: inventario y bloques'],
     ['/sorteo/3', 'Sorteo'],
