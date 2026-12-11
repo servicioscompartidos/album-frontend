@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { ArrowLeft, FileArchive, LoaderCircle, RotateCw } from 'lucide-react';
+import { ArrowLeft, FileArchive, LoaderCircle, Play, RotateCw } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -252,22 +252,30 @@ function Moderation({ evento }: { evento: Evento }) {
           <h1 className="text-2xl font-black tracking-wide uppercase md:text-3xl">{evento.name}</h1>
           <p className="text-sm text-muted-foreground">{formatDate(evento.eventDate)}</p>
         </div>
-        <Button
-          asChild
-          size="lg"
-          aria-disabled={noVisible}
-          className={noVisible ? 'pointer-events-none opacity-50' : undefined}
-        >
-          <a
-            href={albumZipUrl(eventoId)}
-            download
-            onClick={(event) => void downloadZip(event)}
-            tabIndex={noVisible ? -1 : undefined}
+        <div className="flex flex-wrap gap-2">
+          <Button asChild size="lg" variant="secondary">
+            <a href={`/admin/presentacion/${eventoId}`} target="_blank" rel="noopener noreferrer">
+              <Play />
+              Presentación
+            </a>
+          </Button>
+          <Button
+            asChild
+            size="lg"
+            aria-disabled={noVisible}
+            className={noVisible ? 'pointer-events-none opacity-50' : undefined}
           >
-            <FileArchive />
-            Descargar todo (ZIP)
-          </a>
-        </Button>
+            <a
+              href={albumZipUrl(eventoId)}
+              download
+              onClick={(event) => void downloadZip(event)}
+              tabIndex={noVisible ? -1 : undefined}
+            >
+              <FileArchive />
+              Descargar todo (ZIP)
+            </a>
+          </Button>
+        </div>
       </div>
 
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">

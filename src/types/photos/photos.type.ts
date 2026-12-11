@@ -14,6 +14,7 @@ import type {
   descripcionBodySchema,
   fotoDataSchema,
   fotoSchema,
+  presentacionDataSchema,
 } from '@/schemas/photos/photos.schema';
 
 export type AlbumConfig = z.infer<typeof albumConfigDataSchema>;
@@ -62,3 +63,14 @@ export interface AdminChange {
   foto: FotoAdmin | null;
   /** Cantidad de fotos visibles después del cambio. */
 }
+
+export type Presentacion = z.infer<typeof presentacionDataSchema>;
+
+/** De dónde sale la presentación: el participante de la lista (por slug) o el Admin (por id). */
+export type PresentationSource =
+  { kind: 'participante'; slug: string } | { kind: 'admin'; eventoId: string };
+
+/** Un cambio del tiempo real, normalizado para la presentación (sirve para los dos canales). */
+export type PresentationChange =
+  | { type: 'foto-nueva' | 'foto-visible' | 'foto-actualizada'; foto: Foto }
+  | { type: 'foto-oculta' | 'foto-eliminada'; id: string };

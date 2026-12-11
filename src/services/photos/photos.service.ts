@@ -6,6 +6,7 @@ import {
   fotoDataSchema,
   fotoDetalleDataSchema,
   fotosAdminDataSchema,
+  presentacionDataSchema,
   visibilidadDataSchema,
 } from '@/schemas/photos/photos.schema';
 import type {
@@ -17,6 +18,7 @@ import type {
   FotoDetalle,
   FotosAdminData,
   PhotoState,
+  Presentacion,
   UploadPhotoInput,
 } from '@/types/photos/photos.type';
 
@@ -119,4 +121,28 @@ export async function setPhotoVisibility(fotoId: string, oculta: boolean): Promi
 /** DELETE /api/fotos/:fotoId (Admin): elimina la foto para siempre (fila y archivos). */
 export async function deletePhoto(fotoId: string): Promise<void> {
   await api.delete(`/fotos/${encodeURIComponent(fotoId)}`);
+}
+
+// --- Presentación ------------------------------------------------------------
+
+/** GET /api/album/:slug/presentacion (participante): las fotos visibles, de la más vieja a la más nueva. */
+export async function getAlbumPresentation(
+  slug: string,
+  signal?: AbortSignal,
+): Promise<Presentacion> {
+  const response = await api.get<unknown>(`/album/${encodeURIComponent(slug)}/presentacion`, {
+    signal,
+  });
+  return parseApiData(presentacionDataSchema, response);
+}
+
+/** GET /api/eventos/:eventoId/presentacion (Admin): la misma respuesta, sin registrar la computadora. */
+export async function getAdminPresentation(
+  eventoId: string,
+  signal?: AbortSignal,
+): Promise<Presentacion> {
+  const response = await api.get<unknown>(`/eventos/${encodeURIComponent(eventoId)}/presentacion`, {
+    signal,
+  });
+  return parseApiData(presentacionDataSchema, response);
 }

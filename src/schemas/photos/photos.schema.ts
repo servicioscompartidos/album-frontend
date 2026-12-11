@@ -130,3 +130,24 @@ export const adminIdEventSchema = z.object({ id: z.uuid(), resumen: resumenFotos
 export const moderacionSearchSchema = z.object({
   estado: z.enum(PHOTO_STATES).optional().catch(undefined),
 });
+
+/*
+ * Fase 4: presentación. Armado a partir de `docs/prompts/feature-3-fase-4-presentacion.md` del
+ * backend; el contrato "Feature 3, fase 4: presentación" de `docs/api/contratos.md` es la fuente
+ * (si cambia, se actualiza esta copia y los mocks de presentation.handlers.ts).
+ */
+
+/** `data` de GET /api/album/:slug/presentacion y de GET /api/eventos/:eventoId/presentacion. */
+export const presentacionDataSchema = z.object({
+  evento: z.object({
+    slug: z.string(),
+    name: z.string(),
+    eventDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  }),
+  /** Solo las visibles, de la más vieja a la más nueva (como mucho las 2000 más recientes). */
+  fotos: z.array(fotoSchema),
+  total: z.number().int().min(0),
+  ultimoCambio: z.number().int().min(0),
+  /** `true` si el evento tiene más fotos visibles que el tope y se devolvieron las más recientes. */
+  recortada: z.boolean(),
+});

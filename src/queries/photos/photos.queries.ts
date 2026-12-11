@@ -1,8 +1,15 @@
-import type { PhotoState } from '@/types/photos/photos.type';
+import type { PhotoState, PresentationSource } from '@/types/photos/photos.type';
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
 
 import { ADMIN_PAGE_LIMIT, ALBUM_PAGE_LIMIT } from '@/schemas/photos/photos.schema';
-import { getConfig, getPhoto, listAdminPhotos, listAlbum } from '@/services/photos/photos.service';
+import {
+  getAdminPresentation,
+  getAlbumPresentation,
+  getConfig,
+  getPhoto,
+  listAdminPhotos,
+  listAlbum,
+} from '@/services/photos/photos.service';
 
 /** Query keys de las fotos (único lugar donde se definen). */
 export const photoKeys = {
@@ -14,6 +21,13 @@ export const photoKeys = {
     [...photoKeys.admin(eventoId), 'list', estado] as const,
   adminSummary: (eventoId: string) => [...photoKeys.admin(eventoId), 'summary'] as const,
   detail: (fotoId: string) => [...photoKeys.all, 'detail', fotoId] as const,
+  presentation: (source: PresentationSource) =>
+    [
+      ...photoKeys.all,
+      'presentation',
+      source.kind,
+      source.kind === 'admin' ? source.eventoId : source.slug,
+    ] as const,
 };
 
 /** Configuración del álbum (máximo de fotos por vez, formatos). Casi nunca cambia. Sin toast: la pantalla usa valores por defecto si falla. */
@@ -87,6 +101,27 @@ export function adminSummaryOptions(eventoId: string) {
     },
     staleTime: 30_000,
     refetchOnWindowFocus: false,
+    meta: { showToast: false },
+  });
+}
+
+/**
+ * La presentación de un evento (todas las fotos visibles). Nunca se refresca sola ni se guarda:
+ * el tiempo real la mantiene al día, `reset` la vuelve a pedir y cada apertura parte de cero.
+ * Un error lo muestra la pantalla (no el toast).
+ */
+export function presentationOptions(source: PresentationSource) {
+  return queryOptions({
+    queryKey: photoKeys.presentation(source),
+    queryFn: ({ signal }) =>
+      source.kind === 'admin'
+        ? getAdminPresentation(source.eventoId, signal)
+        : getAlbumPresentation(source.slug, signal),
+    staleTime: Infinity,
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     meta: { showToast: false },
   });
 }

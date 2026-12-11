@@ -250,3 +250,18 @@
 @utility animate-foto-entra {
   animation: foto-entra 0.35s ease-out;
 }
+
+/* Fundido corto entre fotos de la presentación. */
+@keyframes slideFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-testid='slide'] {
+    animation: none !important;
+  }
+}

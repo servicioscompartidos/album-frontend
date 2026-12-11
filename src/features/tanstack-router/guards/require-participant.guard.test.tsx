@@ -19,13 +19,10 @@ describe('páginas del evento', () => {
     expect(router.state.location.search).toEqual({ redirect });
   });
 
-  it('con registro (y en la lista), la página pasa (presentacion sigue en "Próximamente")', async () => {
+  it('con registro (y en la lista), la página pasa', async () => {
     registerPhone();
     const { router } = renderApp('/evento/fiesta-de-fin-de-ano/presentacion');
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Presentación' }),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Próximamente')).toBeInTheDocument();
+    expect(await screen.findByText('Todavía no hay fotos')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/evento/fiesta-de-fin-de-ano/presentacion');
   });
 });

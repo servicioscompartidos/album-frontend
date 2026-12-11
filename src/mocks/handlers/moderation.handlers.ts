@@ -42,7 +42,7 @@ export const noPhotosToZipBody = {
   statusCode: 409,
 } as const;
 
-const eventNotFoundBody = {
+export const eventNotFoundBody = {
   message: 'Puede que lo hayan eliminado. Actualizá la lista.',
   data: null,
   title: 'Evento no encontrado',
@@ -50,7 +50,7 @@ const eventNotFoundBody = {
   statusCode: 404,
 } as const;
 
-const unauthorizedBody = {
+export const unauthorizedBody = {
   message: 'Tu sesión terminó. Iniciá sesión nuevamente.',
   data: null,
   title: 'Sesión expirada',
@@ -59,7 +59,7 @@ const unauthorizedBody = {
 } as const;
 
 /** El slug de cada evento del mock del Admin (los ids de `events.handlers.ts`). */
-function slugOfEvent(eventoId: string): string | null {
+export function slugOfEvent(eventoId: string): string | null {
   if (eventoId === MOCK_EVENT_ID) return TODAY_EVENT_SLUG;
   if (eventoId === MOCK_OTHER_EVENT_ID) return PAST_EVENT_SLUG;
   return null;
