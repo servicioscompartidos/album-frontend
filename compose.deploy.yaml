@@ -18,6 +18,7 @@ services:
     environment:
       APP_ENV: ${APP_ENV:?Falta APP_ENV (pruebas o prod)}
       BACKEND_UPSTREAM: ${BACKEND_UPSTREAM:-http://backend:3000}
+      TRUSTED_PROXY_CIDR: ${TRUSTED_PROXY_CIDR:-127.0.0.1/32}
     networks: [app-net]
     # El healthcheck es el HEALTHCHECK del Dockerfile (GET /version.json, sin depender del backend).
 

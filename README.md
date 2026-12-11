@@ -88,18 +88,37 @@ pruebas y el build de Docker. Al hacer merge, un runner self-hosted dispara el w
 Portainer de producción (job `deploy`, environment `production`), según la guía de despliegue de la empresa. El paso a paso (GitHub, runner, stacks y variables) está en el
 runbook `docs/despliegue.md` de `album-backend`.
 
-| Archivo                       | Qué es                                                                                 |
-| ----------------------------- | -------------------------------------------------------------------------------------- |
-| `Dockerfile`                  | Build de Vite (Node 22 + pnpm) y runtime nginx sin root en el puerto 8080.             |
-| `nginx/default.conf.template` | Proxy de `/api` al backend, `/config.json` según `APP_ENV`, cachés y fallback de SPA.  |
-| `compose.deploy.yaml`         | El que usa Portainer, igual para los dos ambientes. Se une a la red `album-<env>-net`. |
-| `.env.deploy.example`         | Variables de cada stack (`APP_ENV`, `FRONTEND_HOST_PORT`, `BACKEND_UPSTREAM`).         |
-| `.github/workflows/ci-cd.yml` | `test`, `docker` y `deploy` (este último solo en push o a mano, nunca en un PR).       |
+| Archivo                       | Qué es                                                                                               |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `Dockerfile`                  | Build de Vite (Node 22 + pnpm) y runtime nginx sin root en el puerto 8080.                           |
+| `nginx/default.conf.template` | Proxy de `/api` al backend, `/config.json` según `APP_ENV`, cachés y fallback de SPA.                |
+| `compose.deploy.yaml`         | El que usa Portainer, igual para los dos ambientes. Se une a la red `album-<env>-net`.               |
+| `.env.deploy.example`         | Variables de cada stack (`APP_ENV`, `FRONTEND_HOST_PORT`, `BACKEND_UPSTREAM`, `TRUSTED_PROXY_CIDR`). |
+| `.github/workflows/ci-cd.yml` | `test`, `docker` y `deploy` (este último solo en push o a mano, nunca en un PR).                     |
 
 - `/version.json` (`{ "builtAt": <segundos> }`) se genera en el build: el deploy espera a que sea
   posterior al webhook y después que `/api/health/live` responda 200 a través de nginx.
 - El stack del backend del mismo ambiente se levanta **antes**: crea la red. Si el backend no
   está, nginx igual arranca y `/api` responde 502 hasta que aparece.
+
+### Detrás de un proxy con HTTPS
+
+La cadena en producción es **teléfono → proxy de TI (HTTPS) → nginx del frontend (`:10076` en el
+host, `8080` en el contenedor) → backend**.
+
+- `TRUSTED_PROXY_CIDR` (un solo CIDR, por ejemplo `10.20.30.40/32` o `10.20.30.0/24`; default
+  `127.0.0.1/32` = ningún proxy de confianza) es el proxy de TI. **Solo** las conexiones que vienen de
+  ahí pueden decir la IP real del teléfono (`X-Forwarded-For`) y que la conexión original era HTTPS
+  (`X-Forwarded-Proto`). De cualquier otro origen esos headers se ignoran, así nadie puede falsear su IP.
+- Al backend, nginx le manda **un solo** `X-Forwarded-For` (la IP real ya resuelta, que reemplaza
+  al que venía) y el protocolo real en `X-Forwarded-Proto`; el backend sigue con `TRUST_PROXY=1`.
+  Con HTTPS la cookie del Admin sale `Secure` y los límites cuentan la IP del teléfono.
+- `Strict-Transport-Security: max-age=31536000` (sin `includeSubDomains`) se manda solo si la conexión
+  original es HTTPS.
+- Si alguien entra directo por `http://<host>:10076`, todo funciona igual (sin `Secure` ni HSTS).
+- **Cómo averiguar la IP del proxy de TI:** el log de acceso muestra `conn=<IP de la conexión>
+real=<IP del teléfono> proto=<http|https>`. Entrá una vez por el dominio, mirá `conn=` en los logs
+  del contenedor en Portainer y cargá ese valor (o su red) en `TRUSTED_PROXY_CIDR`.
 
 ## Estructura
 

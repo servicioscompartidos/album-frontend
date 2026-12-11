@@ -19,8 +19,10 @@ FROM nginxinc/nginx-unprivileged:stable-alpine
 
 # APP_ENV no tiene valor por defecto: el compose lo exige y 05-validar-app-env.sh corta el
 # arranque si falta o no es local/pruebas/prod.
+# TRUSTED_PROXY_CIDR: el proxy de TI (un CIDR). El default no confía en ningún proxy.
 ENV BACKEND_UPSTREAM=http://backend:3000 \
-    NGINX_ENVSUBST_FILTER="^(APP_ENV|BACKEND_UPSTREAM)$"
+    TRUSTED_PROXY_CIDR=127.0.0.1/32 \
+    NGINX_ENVSUBST_FILTER="^(APP_ENV|BACKEND_UPSTREAM|TRUSTED_PROXY_CIDR)$"
 
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf

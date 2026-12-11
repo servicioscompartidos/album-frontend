@@ -1,6 +1,7 @@
 # Plantilla de nginx del frontend. La resuelve el entrypoint oficial de la imagen
 # (envsubst) al arrancar el contenedor y la deja en /etc/nginx/conf.d/default.conf.
-# Solo se sustituyen ${APP_ENV} y ${BACKEND_UPSTREAM} (NGINX_ENVSUBST_FILTER en el Dockerfile);
+# Solo se sustituyen ${APP_ENV}, ${BACKEND_UPSTREAM} y ${TRUSTED_PROXY_CIDR} (NGINX_ENVSUBST_FILTER
+# en el Dockerfile);
 # las variables de nginx ($host, $uri, ...) quedan tal cual.
 #
 # Acuerdos con el backend: docs/api/contratos.md#fase-2-despliegue (repo album-backend).
@@ -11,12 +12,48 @@ map $http_x_request_id $album_request_id {
     ""      $request_id;
 }
 
+# --- Proxy de confianza (el de TI, que termina el HTTPS) --------------------------------------
+# $realip_remote_addr es la IP de la conexión, antes de que realip la reemplace. Solo si cae en
+# TRUSTED_PROXY_CIDR (un solo CIDR) se confía en X-Forwarded-For y X-Forwarded-Proto. Con el
+# default (127.0.0.1/32) no hay proxy de confianza: la IP es la de la conexión y el protocolo, http.
+geo $realip_remote_addr $album_from_proxy {
+    default 0;
+    ${TRUSTED_PROXY_CIDR} 1;
+}
+
+# Protocolo real: el X-Forwarded-Proto recibido, solo si viene del proxy y vale http o https;
+# en cualquier otro caso, el de la conexión ($scheme).
+map "$album_from_proxy:$http_x_forwarded_proto" $album_forwarded_proto {
+    default "$scheme";
+    "1:http" http;
+    "1:https" https;
+}
+
+# HSTS solo con HTTPS: add_header no manda un header cuyo valor es vacío.
+map $album_forwarded_proto $album_hsts {
+    default "";
+    https "max-age=31536000";
+}
+
+# Log de acceso: la IP de la conexión (el proxy de TI) y la IP real del teléfono, para poder
+# averiguar la IP del proxy en los logs de Portainer y cargarla en TRUSTED_PROXY_CIDR.
+log_format album_access 'conn=$realip_remote_addr real=$remote_addr proto=$album_forwarded_proto '
+                        'rid=$album_request_id "$request" $status $body_bytes_sent rt=$request_time';
+
 server {
     listen 8080;
     server_name _;
 
     root /usr/share/nginx/html;
     index index.html;
+
+    access_log /var/log/nginx/access.log album_access;
+
+    # IP real del teléfono: solo desde el proxy de confianza. Si la conexión viene de otro lado,
+    # el X-Forwarded-For del cliente se ignora y $remote_addr es la IP de la conexión.
+    set_real_ip_from ${TRUSTED_PROXY_CIDR};
+    real_ip_header X-Forwarded-For;
+    real_ip_recursive on;
 
     server_tokens off;
     charset utf-8;
@@ -41,8 +78,10 @@ server {
         proxy_pass $album_backend;
 
         proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
+        # Un solo X-Forwarded-For, con la IP real ya resuelta (reemplaza el que venía): el backend
+        # confía en este nginx (TRUST_PROXY=1).
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $album_forwarded_proto;
         proxy_set_header X-Request-Id $album_request_id;
 
         # Subidas de fotos: tiene que ser >= al límite del backend.
